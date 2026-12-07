@@ -1,0 +1,99 @@
+Dirtline engine audio
+
+CURRENT MIX: close exhaust recordings (CC0). The earlier generic CC BY-SA
+engine loops credited below are retained in the source archive for reference;
+they are no longer imported or played. The pressure-wave synthesis is only a
+fallback while recordings load or when decoding fails.
+
+"auto2.wav" and "stationair2.wav", escortmarius (2012).
+https://freesound.org/people/escortmarius/sounds/141268/
+https://freesound.org/people/escortmarius/sounds/141457/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+1985 tuned Ford Escort Mk3. Driving recorded outside the car; idle recorded
+approximately 30 cm from the exhaust. Used 3.10-4.13s and 2.10-3.52s respectively.
+Sources: https://cdn.freesound.org/previews/141/141268_2527354-hq.mp3
+https://cdn.freesound.org/previews/141/141457_2527354-hq.mp3
+
+"WRX - Exhaust sounds", ulose2piranha (2015).
+https://freesound.org/people/ulose2piranha/sounds/273334/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+2003 Subaru WRX with a 3-inch turbo-back exhaust. Used 3.0-4.42s idle and
+16.0-17.05s loaded exhaust as a flat-engine mix, not a flat-six recording.
+Source: https://cdn.freesound.org/previews/273/273334_4168822-hq.mp3
+
+"S63 AMG V8 Engine Revs", marcelweiss (2020).
+https://freesound.org/people/marcelweiss/sounds/505321/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Used 3.03-3.71s of the V8 exhaust, paired with the Ford big-block idle below.
+Source: https://cdn.freesound.org/previews/505/505321_7236652-hq.mp3
+
+"Supercar rev", richwise (2019).
+https://freesound.org/people/richwise/sounds/478756/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Used 6.35-7.18s as an aggressive exhaust layer. The exact recorded car was not
+identified by the author. Its use in the rotary voice is a designed sound mix.
+Source: https://cdn.freesound.org/previews/478/478756_1481531-hq.mp3
+
+All new recordings were cropped, converted to 32 kHz mono PCM, DC-corrected,
+normalized and crossfaded at loop boundaries. Runtime adds restrained pitch
+changes, load crossfades, equalization and parallel saturation. Current mixes
+also use CC0 contact-mic, V12 and Ford big-block recordings credited below.
+Retrieved December 7, 2026.
+
+EARLIER SOURCE ARCHIVE / ADDITIONAL CURRENT CC0 SOURCES
+
+Inline source: "racing car engine sound loops", domasx2 (2011).
+https://opengameart.org/content/racing-car-engine-sound-loops
+Downloaded file: loop_0.wav
+License: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+The uploader replaced the original samples with a public-domain source on July 24, 2011.
+
+V8 source: "Generic V8 Engine Sound", DerMeehdrescher / Meehdrescher Studios (2022).
+https://opengameart.org/content/generic-v8-engine-sound
+Downloaded archive: genericv8sound.zip (Acc_05570.wav, Dec_05581.wav).
+License: Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Flat-six source: "Generic Flat 6 Engine Sound", DerMeehdrescher (2022).
+https://opengameart.org/content/generic-flat-6-engine-sound
+Downloaded archive: genericf6sound.zip (acc_5500.wav, dec_5500.wav).
+License: Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: converted to mono PCM, removed DC offset, normalized volume, and
+crossfaded loop boundaries. Runtime playback adds RPM pitch, throttle/load
+crossfades, filtering, shift cuts, and synthesis. The W voice layers V8 banks;
+the rotary voice mixes a higher-pitched flat-six with the inline loop and rotor
+pulses. These two voices are designed sound mixes, not vehicle recordings.
+The adapted V8/flat-six audio and W/rotary audio mixes are also available under
+CC BY-SA 4.0. No endorsement by the original authors is implied.
+Prepared audio: src/assets/audio/*.wav. Reprocessing: artifacts/prepare-engine-audio.mjs.
+Source archives: artifacts/engine-audio-source/.
+Retrieved December 7, 2026. All audio is bundled for offline playback.
+
+Raw contact/exhaust recordings added December 7, 2026:
+
+"Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav", TheLittleCrow (2023).
+https://freesound.org/people/TheLittleCrow/sounds/669623/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://cdn.freesound.org/previews/669/669623_5672786-hq.mp3
+Used 8.18-8.91 seconds, blending engine-block/chassis contact microphones.
+Adapted into raw-block.wav for loaded inline, flat and rotary textures.
+
+"Big Block V8 Rev.mp3", Henaway (2011).
+https://freesound.org/people/Henaway/sounds/127980/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://cdn.freesound.org/previews/127/127980_2335231-hq.mp3
+Used 0.06-0.73 seconds of the Ford 460 V8 exhaust recording, adapted into raw-v8.wav.
+
+"Lambo idle and rev.mp3", cheesepuff (2011).
+https://freesound.org/people/cheesepuff/sounds/112075/
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://cdn.freesound.org/previews/112/112075_682033-hq.mp3
+Used 60.11-60.66 seconds of the V12 rev, adapted into raw-v12.wav as a W-engine texture.
+This layer is a designed multi-bank mix, not a W-engine recording.
+
+Raw recordings were trimmed, converted to 32 kHz mono, normalized, DC-corrected
+and loop-crossfaded. Runtime processing adds RPM pitch, throttle-dependent
+layering, parallel exhaust saturation, equalization and ignition/shift cuts.
+Firing-order pressure waves are generated in src/combustion-audio.js.

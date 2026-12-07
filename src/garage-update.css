@@ -1,0 +1,108 @@
+/* A wide event browser keeps the selected career level and launch controls visible. */
+.garage-panel[data-pane='career'] { width: min(940px, calc(100vw - var(--edge) * 2)); overflow: hidden; }
+.garage[data-pane='career'] .garage-stats, .garage[data-pane='career'] .car-caption { visibility: hidden; }
+.career-topline { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.career-topline .garage-title { font-size: 44px; }
+.career-level-badge { padding-left: 20px; border-left: 1px solid var(--line); text-align: right; }
+.career-level-badge span { display: block; font-size: 9px; letter-spacing: .13em; color: var(--muted); }
+.career-level-badge strong { display: block; margin-top: 5px; color: var(--accent); font: italic 800 36px/1 var(--display); }
+.career-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, .85fr); gap: 22px; margin: 0; padding: 0; overflow: hidden; }
+.career-event-browser { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.career-season-choice { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.career-season-choice span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.career-season-choice select { min-height: 39px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 4px; background: #101a17; color: var(--white); font: 600 14px var(--body); }
+.career-events { flex: 1; min-height: 0; max-height: none; gap: 8px; grid-auto-rows: max-content; padding: 2px 6px 4px 2px; }
+.career-season-heading { padding: 9px 10px; margin: 0; }.career-season-heading > span { font-size: 9px; }
+.career-card { min-height: 96px; padding: 13px 10px 28px; gap: 11px; }
+.career-card > b { font-size: 36px; color: #a5b69d; }.career-card strong { font-size: 16px; line-height: 1.2; }
+.career-card small { font-size: 10px; line-height: 1.2; }.career-card .career-state { font-size: 10px; }
+.career-card .career-stars { left: 52px; bottom: 10px; font-size: 11px; }.career-card:disabled { opacity: .67; }
+.career-card[aria-pressed='true'] { border-color: var(--accent); background: #dcfb6512; box-shadow: inset 3px 0 var(--accent); }
+.career-details { min-width: 0; overflow-y: auto; }
+.career-preview { margin: 0; padding: 18px; border-left: 2px solid var(--accent); background: linear-gradient(145deg, #dcfb6510, #dcfb6503); }
+.career-preview .eyebrow { font-size: 9px; }.career-preview h3 { margin: 12px 0; font: italic 800 32px/1.02 var(--display); text-transform: uppercase; }
+.career-preview strong { font-size: 14px; }.career-preview p { font-size: 13px; line-height: 1.6; margin-top: 12px; }
+.career-progress { padding: 15px 0; font-size: 11px; color: #c4d2ba; line-height: 1.7; }
+.career-launch { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; }.career-launch #start-weekend { margin: 0; min-height: 48px; font-size: 20px; }
+.career-launch .career-reset { grid-column: 1 / -1; margin: 0; min-height: 28px; }
+.race-event { max-width: 220px; font-size: 11px; }.race-event-level { display: block; color: var(--accent); font: italic 800 24px/1 var(--display); margin-bottom: 6px; }
+
+/* Compact private room controls stay above the fold. */
+.multiplayer-screen { padding: 18px; }.multiplayer-shell { width: min(100%, 700px); }.multiplayer-heading { margin-bottom: 15px; }
+.multiplayer-heading h1 { font-size: 32px; }.multiplayer-heading .brand-mark { font-size: 30px; }.multiplayer-card { padding: 23px; }
+.multiplayer-card h2 { font-size: 32px; margin: 7px 0 14px; }#multiplayer-home { padding: 24px; }
+.mp-intro h2 { margin: 0 0 8px; font-size: 34px; }.mp-intro p { color: #afc0a5; font-size: 13px; line-height: 1.4; }
+.mp-entry-actions { margin: 20px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }.mp-entry { padding: 18px; min-height: 119px; }
+.mp-entry strong { margin: 10px 0 8px; font-size: 26px; }.mp-entry small { font-size: 12px; line-height: 1.4; }
+.mp-spec-strip { padding: 14px 0; border-bottom: 0; gap: 14px; }.mp-spec-strip strong { font-size: 28px; }.mp-spec-strip span { font-size: 8px; }
+.mp-footnote { margin: 12px 0 0; font-size: 10px; }.room-code-row { margin: 10px 0; padding: 15px 18px; }.room-code-row > strong { font-size: 53px; }
+.mp-roster-head { margin: 18px 0 8px; }.mp-roster { gap: 6px; max-height: 220px; }.mp-roster li { padding: 8px 10px; min-height: 35px; font-size: 12px; }
+.mp-roster li > b { font-size: 18px; }.mp-instructions { margin-top: 10px; font-size: 12px; line-height: 1.5; }.mp-status { min-height: 18px; margin: 12px 0; }
+.room-join-row input { min-height: 82px; }.mp-map-card { max-height: calc(100dvh - 110px); overflow-y: auto; }
+.mp-courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }.mp-course { min-height: 95px; padding: 13px; }
+.mp-course strong { font-size: 25px; }.mp-votes { margin-top: 9px; }
+
+/* Native dialogs provide focus trapping, focus restoration, and Escape handling. */
+.daily-open { position: relative; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 5px; background: #17211fe3; color: var(--white); font: 700 9px var(--body); letter-spacing: .05em; white-space: nowrap; }
+.daily-open svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }.daily-open[data-available='true'] { border-color: #dcfb6570; color: var(--accent); }
+.reward-dot { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.garage-dialog { width: min(94vw, 580px); max-height: 94dvh; margin: auto; padding: 26px; overflow: auto; border: 1px solid #c8d4c344; border-radius: 12px; background: linear-gradient(140deg, #223027, #111c17 75%); color: var(--white); box-shadow: 0 35px 100px #0009; }
+.garage-dialog::backdrop { background: #04100cd9; backdrop-filter: blur(7px); }.garage-dialog-heading { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 18px; }
+.garage-dialog-heading h2 { font: italic 800 36px/1 var(--display); margin-top: 8px; }.garage-dialog-heading .icon-button { flex: none; font-size: 24px; }
+.settings-frame-limit { display: flex; align-items: center; gap: 20px; padding: 18px; border: 1px solid #dcfb6540; border-radius: 6px; background: #dcfb6508; }
+.settings-frame-limit strong { color: var(--accent); font: italic 800 38px/1 var(--display); white-space: nowrap; }.settings-frame-limit span { color: #c8d5c1; font-size: 11px; line-height: 1.7; }
+.graphics-options { display: grid; gap: 8px; margin: 23px 0 0; padding: 0; border: 0; }.graphics-options legend { margin-bottom: 12px; font-size: 10px; letter-spacing: .12em; color: var(--muted); }
+.graphics-options label { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.graphics-options label:has(:checked) { border-color: var(--accent); background: #dcfb650b; }.graphics-options input { accent-color: var(--accent); width: 18px; height: 18px; }
+.graphics-options strong { display: block; font-size: 15px; }.graphics-options small { display: block; margin-top: 4px; color: #b4c3ac; font-size: 12px; }
+.settings-notice { margin: 12px 0; color: var(--accent); font-size: 11px; }
+.settings-sound { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 16px; margin: 16px 0; border: 1px solid var(--line); border-radius: 5px; background: #d0e0c407; color: var(--white); font-size: 12px; }
+.settings-sound strong { color: var(--accent); }.settings-dialog > .action { width: 100%; }
+.daily-dialog { width: min(94vw, 880px); }.daily-rules, .daily-repeat { color: #b7c6ae; font-size: 13px; line-height: 1.6; }
+.daily-cycle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 12px; }.daily-cycle strong { color: var(--accent); font-size: 12px; letter-spacing: .07em; }
+.daily-cycle > span { font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+.daily-reward-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.daily-reward-grid li { position: relative; display: flex; align-items: center; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; min-height: 145px; padding: 12px 6px; border: 1px solid var(--line); border-radius: 7px; background: #d1e4bb05; text-align: center; }
+.reward-day { color: #b1c2a6; font-size: 10px; font-weight: 700; letter-spacing: .08em; }.reward-credits { color: #dcfb65; font: italic 800 32px/1 var(--display); }
+.reward-paint { display: block; width: 31px; height: 31px; border-radius: 50%; border: 3px solid #f3f7edb3; background: var(--reward-color); box-shadow: inset -6px -6px #07191024; }
+.reward-tyre { display: block; width: 33px; height: 33px; border-radius: 50%; border: 8px solid #82948a; background: #1c2823; box-shadow: 0 0 0 2px #0b1410, inset 0 0 0 2px #d5e0cd; transform: rotate(-30deg); }
+.daily-reward-grid strong { font-size: 12px; line-height: 1.3; }.daily-reward-grid small { color: #92a686; font-size: 8px; letter-spacing: .05em; }
+.daily-reward-grid [data-status='today'] { border-color: var(--accent); background: #dcfb6514; box-shadow: inset 0 3px var(--accent); }.daily-reward-grid [data-status='today'] small { color: var(--accent); }
+.daily-reward-grid [data-status='claimed'] { border-color: #78c7a045; background: #78c7a00b; }.daily-reward-grid [data-status='claimed'] small { color: #a0e0b8; }
+.daily-reward-grid [data-status='skipped'] { opacity: .43; background: repeating-linear-gradient(135deg, transparent 0 6px, #c9d5c405 6px 7px); }.daily-reward-grid [data-status='skipped'] small { text-decoration: line-through; }
+.daily-repeat { font-size: 11px; margin: 14px 0 18px; }.daily-claim-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.daily-status { min-height: 20px; margin-top: 12px; color: var(--accent); font-size: 12px; line-height: 1.5; }
+.paint-swatch[aria-disabled='true'] { opacity: .65; position: relative; }.paint-swatch[aria-disabled='true']::after { content: '+'; position: absolute; right: -4px; bottom: -6px; display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #142219; color: #dcfb65; font: 700 12px var(--body); }
+.reward-shop-link { display: flex; justify-content: space-between; align-items: center; gap: 9px; width: 100%; margin-top: 13px; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--accent); text-align: left; font: 500 11px/1.5 var(--body); }
+
+@media (max-width: 1250px) {
+  .header-options { gap: 7px; }.daily-open { width: 39px; padding: 9px; }.daily-open > span { display: none; }.garage-nav button { padding-inline: 10px; }
+}
+@media (max-width: 950px) {
+  .career-content { grid-template-columns: minmax(0, 1.2fr) minmax(210px, .8fr); gap: 15px; }.career-events { grid-template-columns: 1fr; }.career-card { min-height: 86px; }.career-card strong { font-size: 17px; }
+}
+@media (max-width: 700px) {
+  .garage-panel[data-pane='career'] { inset: 124px 10px max(10px, env(safe-area-inset-bottom)); width: auto; padding: 17px; }
+  .career-topline .garage-title { font-size: 35px; }.career-level-badge strong { font-size: 29px; }.career-level-badge span { font-size: 8px; }#career-pane > .garage-intro { margin: 8px 0 14px; font-size: 12px; }
+  .career-content { display: flex; flex-direction: column; gap: 13px; overflow: auto; }.career-details { order: -1; flex: none; overflow: visible; }.career-event-browser { flex: 1 0 270px; }
+  .career-preview { padding: 12px; }.career-preview h3 { font-size: 25px; margin: 8px 0; }.career-preview p { font-size: 12px; line-height: 1.4; margin-top: 7px; }.career-preview strong { font-size: 13px; }.career-preview .eyebrow { display: none; }
+  .career-progress { padding: 8px 0 0; font-size: 10px; }.tour-board { margin: 8px 0 0; }.tour-board summary { min-height: 31px; }
+  .career-events { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; min-height: 160px; }.career-card { min-height: 100px; gap: 7px; padding-inline: 8px; }.career-card strong { font-size: 15px; }.career-card > b { font-size: 29px; }.career-card small, .career-card .career-state { font-size: 9px; }.career-card .career-stars { left: 43px; }
+  .career-launch { gap: 6px; margin-top: 10px; padding-top: 10px; }.career-launch .action { min-height: 44px; padding: 9px; font-size: 19px; }.career-launch #start-weekend { font-size: 15px; min-height: 44px; }.career-launch .career-reset { min-height: 22px; padding: 4px; font: 600 9px var(--body); }
+  .daily-reward-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }.daily-reward-grid li { min-height: 123px; }.daily-dialog { padding: 20px; }
+}
+@media (max-width: 520px) {
+  .race-event { max-width: 145px; font-size: 9px; }.race-event-level { font-size: 21px; }
+  .header-options { gap: 5px; }.garage-wallet { min-width: 77px; padding-inline: 7px; }.garage-wallet strong { font-size: 22px; }.header-options .icon-button, .daily-open { width: 32px; height: 35px; min-height: 35px; padding: 7px; }.brand { gap: 6px; }.brand-mark { width: 24px; }.brand strong { font-size: 24px; }
+  .multiplayer-screen { padding: 14px 12px; }.multiplayer-heading { margin-bottom: 12px; }.multiplayer-heading h1 { font-size: 29px; }.multiplayer-heading .eyebrow { font-size: 7px; }.multiplayer-close { width: 36px; height: 36px; }
+  #multiplayer-home, .multiplayer-card { padding: 19px 16px; }.mp-intro h2 { font-size: 30px; }.mp-entry-actions { grid-template-columns: 1fr; margin: 17px 0; gap: 9px; }.mp-entry { padding: 14px; min-height: 100px; }.mp-entry strong { font-size: 27px; margin: 7px 0; }.mp-entry-number { font-size: 9px; }.mp-entry small { font-size: 12px; }.mp-spec-strip { padding: 13px 0 0; }.mp-spec-strip > div { display: block; }.mp-spec-strip span { font-size: 8px; margin-top: 4px; }.mp-footnote { font-size: 9px; }.mp-roster li { gap: 6px; font-size: 11px; padding: 7px; }.room-code-row { padding: 13px 11px; }.room-code-row > strong { font-size: 43px; }.room-code-row .action { flex-basis: 73px; min-width: 65px; }.room-join-row { gap: 10px; }.room-join-row input { min-height: 76px; }.mp-courses { grid-template-columns: 1fr; }.mp-course { min-height: 90px; }.mp-map-card { max-height: calc(100dvh - 105px); }
+  .garage-dialog { padding: 20px 16px; max-height: 95dvh; }.garage-dialog-heading { margin-bottom: 13px; }.garage-dialog-heading h2 { font-size: 29px; }.garage-dialog-heading .eyebrow { font-size: 8px; }.daily-rules { font-size: 12px; }.daily-cycle > span { font-size: 8px; }.daily-cycle strong { font-size: 10px; }.daily-reward-grid { gap: 6px; }.daily-reward-grid li { min-height: 117px; padding: 9px 3px; gap: 8px; }.daily-reward-grid strong { font-size: 11px; }.daily-reward-grid small { font-size: 7px; }.reward-day { font-size: 9px; }.reward-credits { font-size: 29px; }.reward-paint { width: 27px; height: 27px; }.reward-tyre { width: 29px; height: 29px; border-width: 7px; }.daily-claim-row { grid-template-columns: 1fr; gap: 7px; }.daily-claim-row .action { min-height: 44px; font-size: 20px; }.daily-repeat { margin: 12px 0; font-size: 10px; }
+}
+@media (max-height: 620px) and (min-width: 701px) {
+  .career-topline .garage-title { font-size: 32px; }.career-level-badge strong { font-size: 27px; }#career-pane > .garage-intro { display: none; }.career-topline { margin-bottom: 9px; }.career-launch { padding-top: 7px; margin-top: 7px; gap: 5px 9px; }.career-launch .action { min-height: 37px; padding: 7px 10px; font-size: 20px; }.career-launch #start-weekend { min-height: 37px; font-size: 18px; }.career-launch .career-reset { min-height: 20px; font: 600 8px var(--body); }.career-card { min-height: 85px; }
+  .multiplayer-heading { margin-bottom: 10px; }.multiplayer-shell { width: min(100%, 680px); }#multiplayer-home { padding: 18px; }.mp-entry-actions { margin-block: 14px; }.mp-entry { min-height: 100px; padding: 13px; }.mp-spec-strip { padding-block: 10px; }.mp-roster { max-height: 150px; }.multiplayer-card { padding: 18px; }.multiplayer-card h2 { font-size: 28px; margin-bottom: 10px; }.room-code-row { padding: 11px 15px; }.room-code-row > strong { font-size: 45px; }
+}
+.tyre-purchase { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.tyre-purchase > span { color: #aab8a5; font-size: 11px; }
+.tyre-purchase button { flex-shrink: 0; min-height: 34px; padding: 6px 12px; border: 1px solid #c4d1b850; border-radius: 4px; background: #253323; color: #d9f65e; font: 700 11px var(--body); }
+.tyre-purchase button:disabled { opacity: 0.5; cursor: default; }

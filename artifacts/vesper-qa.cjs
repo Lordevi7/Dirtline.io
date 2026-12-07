@@ -1,0 +1,63 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89d7302a373f10/node_modules/playwright');
+(async()=>{
+  const {normalizeProfile,EVENTS}=await import('../src/profile.js');
+  const {SAVE_KEY,RESET_KEY,SAVE_REVISION}=await import('../src/progression.js');
+  const parts={handling:7,engine:7,acceleration:7,aero:7,turbo:7,nitro:7,supercharger:7};
+  const seed=normalizeProfile({credits:100000,owned:parts,equipped:{...parts,aero:0},ownedBodies:['stock','fastback','coupe'],records:EVENTS.map((event,i)=>i<59?{rank:1,stars:7,time:180,course:event.course}:null)});
+  const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+  const context=await browser.newContext({viewport:{width:1440,height:1000}}),errors=[],cases=[];
+  await context.addInitScript(({seed,SAVE_KEY,RESET_KEY,SAVE_REVISION})=>{if(!localStorage.getItem('vesper-qa')){localStorage.setItem(RESET_KEY,SAVE_REVISION);localStorage.setItem(SAVE_KEY,JSON.stringify(seed));localStorage.setItem('vesper-qa','yes');}},{seed,SAVE_KEY,RESET_KEY,SAVE_REVISION});
+  await context.route('**/main.js*',async route=>{const response=await route.fetch(),source=await response.text();await route.fulfill({response,body:source.replace('startButton.disabled = false;',`globalThis.__vesperQA={profile,updateProfile,get race(){return race},get views(){return views},get mode(){return mode},finish(){race.cars.forEach((car,i)=>Object.assign(car,{finishTime:race.time+i+1,finished:true,lap:race.laps}));runRace(0);}}; startButton.disabled = false;`)});});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack));
+  const ready=p=>p.waitForFunction(()=>!document.querySelector('#start-race').disabled,null,{timeout:60000});
+  const hub=async()=>{await page.click('[data-garage="upgrades"]');await page.click('[data-open-hub="bodies"]');};
+  const profile=()=>page.evaluate(()=>JSON.parse(JSON.stringify(__vesperQA.profile)));
+  try{
+    await page.goto('http://127.0.0.1:5174/');await ready(page);await hub();
+    assert.equal(await page.locator('[data-body]').count(),4);assert.ok(await page.locator('[data-body="vesper"] [data-equip]').isDisabled());
+    assert.match(await page.locator('[data-body="vesper"] [data-equip]').textContent(),/SEASON 6/);
+    await page.click('[data-body="vesper"] [data-preview]');await page.locator('.body-preview-wrap').screenshot({path:'artifacts/vesper-locked-front.png'});
+    await page.click('[data-hub-tab="milestones"]');assert.ok(await page.locator('[data-milestone="season-6"] button').isDisabled());await page.click('[data-hub-close]');
+    await page.click('[data-garage="career"]');await page.click('#choose-stock');await page.click('#start-career');
+    await page.waitForFunction(()=>__vesperQA.mode==='race',null,{timeout:60000});await page.waitForFunction(()=>__vesperQA.race.time>1,null,{timeout:60000});await page.evaluate(()=>__vesperQA.finish());
+    await page.click('#back-garage');await hub();await page.click('[data-hub-tab="milestones"]');
+    const before=(await profile()).credits;await page.click('[data-milestone="season-6"] button');
+    assert.equal((await profile()).credits,before+6000);assert.ok((await profile()).ownedBodies.includes('vesper'));
+    await page.screenshot({path:'artifacts/vesper-season-six-reward.png'});await page.click('[data-hub-tab="bodies"]');await page.click('[data-body="vesper"] [data-equip]');
+    assert.equal((await profile()).body,'vesper');assert.equal((await profile()).palette,9);
+    await page.click('[data-hub-close]');await page.reload();await ready(page);assert.equal((await profile()).body,'vesper');
+    assert.equal((await profile()).credits,before+6000);
+    for(const stage of [0,3,7]){
+      await page.evaluate(stage=>{__vesperQA.profile.equipped.aero=stage;__vesperQA.updateProfile();},stage);await hub();await page.click('[data-body="vesper"] [data-preview]');
+      await page.locator('.body-preview-wrap').screenshot({path:`artifacts/vesper-stage${stage}-front.png`});
+      for(let i=0;i<7;i++)await page.click('#body-turn-right');await page.locator('.body-preview-wrap').screenshot({path:`artifacts/vesper-stage${stage}-rear.png`});
+      for(let i=0;i<7;i++)await page.click('#body-turn-left');
+      const metrics=await page.evaluate(()=>{let meshes=0,invalid=0,triangles=0;__vesperQA.views[0].root.traverse(m=>{if(!m.isMesh)return;meshes++;for(const a of Object.values(m.geometry.attributes))for(const n of a.array)if(!Number.isFinite(n))invalid++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});return{meshes,invalid,triangles};});
+      assert.equal(metrics.invalid,0);assert.ok(metrics.meshes<100);cases.push({stage,...metrics});await page.click('[data-hub-close]');
+    }
+    await page.click('[data-garage="quick"]');await page.click('#start-race');await page.waitForFunction(()=>__vesperQA.mode==='race',null,{timeout:60000});
+    await page.keyboard.down('w');await page.waitForFunction(()=>__vesperQA.race.time>2,null,{timeout:60000});await page.keyboard.up('w');await page.keyboard.down('Space');
+    await page.waitForFunction(()=>__vesperQA.views[0].brakeMaterial.emissiveIntensity>1);await page.screenshot({path:'artifacts/vesper-race-brakes.png'});await page.keyboard.up('Space');
+    await page.evaluate(()=>__vesperQA.finish());await page.click('#watch-replay');await page.click('#replay-play');await page.selectOption('#replay-camera','orbit');
+    await page.locator('#replay-seek').evaluate(e=>{e.value=e.max*.5;e.dispatchEvent(new Event('input',{bubbles:true}));});await page.screenshot({path:'artifacts/vesper-replay.png'});
+    await page.click('#replay-exit');await page.click('#back-garage');await page.click('[data-garage="upgrades"]');await page.click('#upgrades-pane [data-enter-purist]');
+    await page.click('[data-garage="career"]');await page.click('#choose-purist');assert.ok(await page.locator('#start-purist').isEnabled());await page.click('#start-purist');
+    assert.equal(await page.evaluate(()=>__vesperQA.race.player.driver.body),'vesper');assert.equal(await page.evaluate(()=>__vesperQA.race.player.nitroCapacity),0);
+    await page.keyboard.press('Escape');await page.click('#exit-race');await page.setViewportSize({width:390,height:844});await hub();
+    await page.click('[data-body="vesper"] [data-preview]');await page.locator('#body-preview').scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/vesper-mobile.png'});
+    assert.ok(await page.locator('#driver-hub').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800}});
+    await offline.addInitScript(({SAVE_KEY,RESET_KEY,SAVE_REVISION})=>{localStorage.setItem(RESET_KEY,SAVE_REVISION);localStorage.setItem(SAVE_KEY,JSON.stringify({credits:7000,claimedMilestones:['season-6']}));},{SAVE_KEY,RESET_KEY,SAVE_REVISION});
+    const release=await offline.newPage();release.on('pageerror',e=>errors.push(e.stack));await release.goto(pathToFileURL(path.resolve('index.html')).href);await ready(release);
+    await release.click('[data-garage="upgrades"]');await release.click('[data-open-hub="bodies"]');assert.equal(await release.locator('[data-body="vesper"] [data-equip]').textContent(),'EQUIP');
+    await release.click('[data-body="vesper"] [data-equip]');await release.screenshot({path:'artifacts/vesper-offline-migrated.png'});
+    assert.equal(await release.locator('#driver-hub-wallet').textContent(),'7,000 DC');
+    assert.equal(fs.existsSync(path.resolve('../Dirtline-main - Copy/src/vesper.js')),false);
+    assert.deepEqual(errors,[]);const report={passed:true,lockedBeforeSeasonSix:true,rewardClaim:true,legacyClaimMigration:true,copyFolderUnchanged:true,cases,raceBrakes:true,replay:true,purist:true,mobile:true,offline:true,errors};
+    fs.writeFileSync('artifacts/vesper-report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

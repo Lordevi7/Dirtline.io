@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+
+# Generated review output and temporary source snapshots (keep tools and audio sources).
+/artifacts/*.png
+/artifacts/*.jpg
+/artifacts/*.jpeg
+/artifacts/*.wav
+/artifacts/*.log
+/artifacts/*.json
+/artifacts/*.html
+/artifacts/*-before-*.js

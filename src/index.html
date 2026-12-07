@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101715">
+    <title>DIRTLINE — Stock Car Racing</title>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="scene" aria-label="3D stock car racing game"></canvas>
+
+      <section id="garage" class="garage" aria-label="Garage">
+        <header class="garage-header">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 44 29" aria-hidden="true"><path d="M13 0h8L8 29H0zm11 0h8L19 29h-8zm11 0h8L30 29h-8z"/></svg>
+            <div><strong>DIRTLINE</strong><small>STOCK CAR RACING</small></div>
+          </div>
+          <nav class="garage-nav" aria-label="Garage sections">
+            <button type="button" data-garage="quick" aria-controls="quick-pane" aria-pressed="true"><span class="nav-index" aria-hidden="true">01</span>Quick Race</button>
+            <button type="button" data-garage="career" aria-controls="career-pane" aria-pressed="false"><span class="nav-index" aria-hidden="true">02</span>Race</button>
+            <button type="button" data-garage="upgrades" aria-controls="upgrades-pane" aria-pressed="false"><span class="nav-index" aria-hidden="true">03</span>Upgrades</button>
+            <button type="button" data-garage="engines" aria-controls="engines-pane" aria-pressed="false"><span class="nav-index" aria-hidden="true">04</span>Engines</button>
+            <button type="button" id="multiplayer-open"><span class="nav-index" aria-hidden="true">05</span>Multiplayer<svg class="nav-online" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="11" cy="6" r="1.5"/><path d="M1 13v-2a4 4 0 0 1 8 0v2m1-4a3 3 0 0 1 5 2v2"/></svg></button>
+          </nav>
+          <div class="header-options">
+            <button type="button" class="icon-button guide-open" data-driving-guide aria-label="Driving guide" aria-haspopup="dialog" aria-controls="driving-guide" title="Driving guide">?</button>
+            <button type="button" id="daily-open" class="daily-open" aria-haspopup="dialog" title="Daily login rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3zm0 0h4a3 3 0 1 0-3-3z"/></svg><span>DAILY REWARDS</span><i class="reward-dot" hidden></i></button>
+            <div class="garage-wallet" title="Dirt Credits"><span>DIRT CREDITS</span><strong id="wallet">0 DC</strong></div>
+            <button type="button" id="settings-open" class="icon-button" aria-label="Graphics and sound settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+            <button type="button" class="icon-button sound-button" aria-label="Mute sound" title="Sound (M)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm12-.5a4.9 4.9 0 0 1 0 7m2-9.5a8.4 8.4 0 0 1 0 12"/><path class="sound-slash" d="m3 3 18 18"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <aside id="garage-stats" class="garage-stats" aria-labelledby="stats-title">
+          <div class="eyebrow"><span></span> YOUR RACE MACHINE</div>
+          <h1 id="stats-title">TRAIL STOCK</h1>
+          <div id="fitted-engine" class="fitted-engine">
+            <canvas id="garage-engine-sprite" class="engine-sprite" aria-hidden="true"></canvas>
+            <div><span>FITTED ENGINE</span><strong id="fitted-engine-name"></strong></div>
+          </div>
+          <p id="fitted-layout" class="fitted-layout"></p>
+          <dl id="tune-summary" class="tune-summary" aria-label="Equipped performance"></dl>
+          <div class="specs-footnote"><i></i> LIVE VEHICLE SPECS</div>
+        </aside>
+
+        <main id="garage-panel" class="garage-panel">
+          <section id="quick-pane" aria-label="Quick Race">
+            <div class="eyebrow"><span></span> SINGLE PLAYER / QUICK RACE</div>
+            <h2 class="garage-title">HIT THE TRACK</h2>
+            <p class="garage-intro">Three laps. Five rivals. Make every corner count.</p>
+            <div id="circuit-preview" class="circuit-preview" aria-label="Selected circuit preview"></div>
+            <div class="course-heading"><h2>SELECT CIRCUIT</h2><span id="course-count"></span></div>
+            <div id="course-select" class="courses" aria-label="Select a circuit"></div>
+            <div class="race-launch">
+              <p id="quick-goal" class="quick-goal"></p>
+              <p id="quick-record" class="quick-record" aria-live="polite"></p>
+              <label class="rule-choice" for="race-modifier"><span>RACE RULE</span>
+                <select id="race-modifier">
+                  <option value="standard">Standard race</option>
+                  <option value="reverse-grid">Reverse grid</option>
+                  <option value="limited-boost">Limited boost</option>
+                  <option value="low-grip">Low grip</option>
+                  <option value="night">Night race</option>
+                  <option value="one-compound">One tyre compound</option>
+                </select>
+              </label>
+              <button type="button" id="start-race" class="action action-primary" disabled>
+                <span>START RACE</span><svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <section id="career-pane" aria-labelledby="race-hub-title" hidden>
+            <div class="race-hub-heading"><div><div class="eyebrow"><span></span> DIRTLINE / RACE DIVISIONS</div><h2 id="race-hub-title" class="garage-title">CHOOSE YOUR RACE</h2></div><span class="race-hub-caption">ONE CHASSIS.<br><b>THREE WAYS TO WIN.</b></span><div id="stock-level-badge" class="career-level-badge" hidden><span>SELECTED LEVEL</span><strong id="career-level">01 / 60</strong></div><button id="back-race-choices" type="button" class="race-back" hidden>← ALL RACES</button></div>
+            <div id="race-choices" class="race-choices" role="region" aria-label="Race leagues" tabindex="0">
+              <article class="division-card">
+                <button type="button" id="choose-stock" class="division-choice" data-division="stock" aria-controls="stock-division" aria-expanded="false">
+                  <span class="division-index">01 <span>CHAMPIONSHIP</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 7h14v10c0 7-4 10-7 10s-7-3-7-10V7Zm0 3H7v4c0 6 3 8 8 8m12-12h6v4c0 6-3 8-8 8M20 27v6m-7 1h14"/></svg></span>
+                  <span class="division-image"><img id="stock-race-art" class="race-card-art" src="./assets/race-stock.webp" alt="Teal and lime stock car battling a red rival on a mountain circuit" width="1536" height="1024"></span>
+                  <span class="division-name"><strong>CAREER <span aria-hidden="true">↗</span></strong><span class="division-type">CHAMPIONSHIP · 6 SEASONS · OPEN UPGRADES</span></span>
+                </button>
+                <p>Build your advantage. Climb all 60 events.</p>
+                <span class="division-tag"><span>60 EVENTS / 6 SEASONS</span><b>TAKE THE GRID →</b></span>
+              </article>
+              <article class="division-card purist-card">
+                <button type="button" id="choose-purist" class="division-choice" data-division="purist" aria-controls="purist-division" aria-expanded="false">
+                  <span class="division-index">02 <span>CLUB RACE</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 5 13 5v10c0 8-13 15-13 15S7 28 7 20V10l13-5Z"/><path d="m13 19 5 5 10-11"/></svg></span>
+                  <span class="division-image"><img id="purist-race-art" class="race-card-art" src="./assets/race-purist.webp" alt="Cream and orange stock car leading a close race in golden evening light" width="1536" height="1024"></span>
+                  <span class="division-name"><strong>PURIST LEAGUE <span aria-hidden="true">↗</span></strong><span class="division-type">NATURALLY ASPIRATED · NO BOOST · CLUB RACE</span></span>
+                </button>
+                <p>All engine. All driver. Win <strong>2,500 DC.</strong></p>
+                <ul class="purist-badges" data-purist-badges aria-label="Purist League requirements"></ul>
+                <span id="purist-card-status" class="division-tag"></span>
+              </article>
+              <article class="division-card endurance-league-card">
+                <button type="button" id="choose-endurance" class="division-choice" data-division="endurance" aria-controls="endurance-division" aria-expanded="false">
+                  <span class="division-index">03 <span>LONG DISTANCE</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13"/><path d="M20 14v8l6 4M15 4h10M20 4v5m10 3 3-3"/></svg></span>
+                  <span class="division-image"><img id="endurance-race-art" class="race-card-art" src="./assets/race-endurance.webp" alt="Violet and white stock car racing along the coast at twilight" width="1536" height="1024"></span>
+                  <span class="division-name"><strong>ENDURANCE MASTERS <span aria-hidden="true">&#8599;</span></strong><span class="division-type">6 / 9 / 12 LAPS &middot; TYRE AND BOOST MANAGEMENT</span></span>
+                </button>
+                <p>Go the distance. Make every lap count.</p>
+                <span class="division-tag"><span>3 EVENTS / EARN TROPHIES</span><b>TAKE THE CHALLENGE &#8594;</b></span>
+              </article>
+            </div>
+            <div class="race-scroll-controls" id="league-scroll-controls" aria-label="Browse leagues"><span>SCROLL TO CHOOSE YOUR LEAGUE</span><button type="button" data-scroll-rail="race-choices" data-scroll-direction="-1" aria-label="Previous league">&#8592;</button><button type="button" data-scroll-rail="race-choices" data-scroll-direction="1" aria-label="Next league">&#8594;</button></div>
+            <div id="stock-division" class="race-division" hidden>
+            <div class="career-management" aria-label="Career management"><button type="button" data-open-career="milestones" aria-haspopup="dialog" aria-controls="career-office"><span>MILESTONES</span><small data-milestone-count>Season &amp; star rewards</small></button><button type="button" data-open-career="sponsors" aria-haspopup="dialog" aria-controls="career-office"><span>SPONSORS</span><small id="active-sponsor">Choose a contract</small></button><button type="button" data-open-career="rivals" aria-haspopup="dialog" aria-controls="career-office"><span>RIVALRIES</span><small id="active-rival">Challenge a recurring opponent</small></button><button type="button" data-open-career="team" aria-haspopup="dialog" aria-controls="career-office"><span>TEAM CAREER</span><small id="active-teammate">Recruit a teammate</small></button></div>
+            <div class="eyebrow"><span></span> SIX-SEASON STOCK CAR TOUR</div>
+            <p class="garage-intro">Choose your level. Hit its finish target to unlock the next race.</p>
+            <div class="career-content">
+              <div class="career-event-browser">
+                <label class="career-season-choice" for="career-season"><span>SELECT SEASON</span><select id="career-season"><option value="1">Season 01</option><option value="2">Season 02</option><option value="3">Season 03</option><option value="4">Season 04</option><option value="5">Season 05</option><option value="6">Season 06</option></select></label>
+                <div id="career-events" class="career-events" role="region" tabindex="0" aria-label="Career levels"></div>
+              </div>
+              <details id="career-details" class="career-details" open>
+                <summary class="career-details-toggle"><span class="eyebrow">SELECTED EVENT / DETAILS</span><h3 id="career-event-name"></h3></summary>
+                <div class="career-preview" aria-live="polite"><strong id="career-objective"></strong><p id="career-condition"></p><p id="career-prize"></p></div>
+                <p id="career-progress" class="career-progress"></p>
+                <details class="tour-board"><summary>CHAMPIONSHIP STANDINGS <span>VIEW</span></summary><ol id="tour-standings" class="tour-standings"></ol></details>
+
+              </details>
+            </div>
+            <div class="career-launch">
+            <button type="button" id="start-career" class="action action-primary" disabled>START CAREER RACE</button>
+            <button type="button" id="start-weekend" class="action action-secondary">QUALIFY + CHAMPIONSHIP FEATURE</button>
+            <button type="button" id="reset-career" class="action action-secondary career-reset" disabled>RESET CAREER PROGRESS</button>
+            </div>
+            </div>
+            <section id="endurance-division" class="race-division endurance-division" aria-labelledby="race-hub-title" hidden>
+              <div class="endurance-toolbar"><div><div class="eyebrow">LONG DISTANCE / YOUR OWN BUILD</div><p>Choose your tyres. Manage wear and boost to the finish.</p></div><label class="experience-field" for="endurance-compound">STARTING TYRES<select id="endurance-compound"></select></label></div>
+              <div id="endurance-cards" class="endurance-cards" role="region" aria-label="Endurance Masters events" tabindex="0"></div>
+              <div class="race-scroll-controls" aria-label="Browse Endurance Masters events"><span>FIRST WIN: +600 DC &amp; A TROPHY</span><button type="button" data-scroll-rail="endurance-cards" data-scroll-direction="-1" aria-label="Previous endurance event">&#8592;</button><button type="button" data-scroll-rail="endurance-cards" data-scroll-direction="1" aria-label="Next endurance event">&#8594;</button></div>
+            </section>
+            <section id="purist-division" class="race-division purist-division" aria-labelledby="purist-title" hidden>
+              <div class="purist-header"><div class="eyebrow"><span></span> CLUB RACE / NATURALLY ASPIRATED</div><h3 id="purist-title" class="garage-title">PURIST LEAGUE</h3><p>Same stock-car chassis. No forced induction. No boost. Let your driving do the talking.</p></div>
+              <div class="purist-event-strip"><div><span>CIRCUIT</span><strong id="purist-course"></strong></div><div><span>DISTANCE</span><strong>3 LAPS / 6 DRIVERS</strong></div><div><span>WINNER'S PURSE</span><strong>2,500 DC</strong></div></div>
+              <div class="purist-requirements"><h4>YOUR CAR / SCRUTINEERING</h4><ul class="purist-badges" data-purist-badges aria-label="Current car eligibility"></ul><p>Inline, V, W, Rotary, or Flat engines only. Fit Turbo, Supercharger, and Nitro to Off. Handling + Aerodynamics must total at least 2 tiers.</p></div>
+              <div class="purist-setup-actions"><button type="button" class="action action-secondary" data-enter-purist>ENTER PURIST SPEC</button><button type="button" class="race-back" data-restore-purist disabled>RESTORE PREVIOUS SETUP</button><button type="button" class="race-back" data-open-upgrades>OPEN UPGRADES</button></div>
+              <p id="purist-eligibility" class="purist-status" role="status" aria-live="polite"></p>
+              <p class="purist-setup-note">Purist Spec switches off boost upgrades, fits an owned combustion engine, and fits up to 2 owned chassis tiers if needed. Purchased parts stay yours. Restore your previous setup at any time in the garage.</p>
+              <p id="purist-record" class="purist-record"></p>
+              <button type="button" id="start-purist" class="action action-primary" disabled>ENTER PURIST LEAGUE <span aria-hidden="true">→</span></button>
+            </section>
+          </section>
+
+          <section id="upgrades-pane" aria-labelledby="tuning-title" hidden>
+            <div class="eyebrow"><span></span> SERVICE BAY / 01</div>
+            <h2 id="tuning-title" class="garage-title">BUILD YOUR ADVANTAGE.</h2>
+            <p class="garage-intro">Buy parts with Dirt Credits. Swap between owned stages any time.</p>
+            <button type="button" class="experience-entry" data-open-workshop aria-haspopup="dialog" aria-controls="garage-style-dialog"><strong>PERSONALIZE YOUR GARAGE</strong><small>Trophies / banners / lighting / decorations</small></button>
+            <button type="button" id="open-body-shop" class="body-shop-entry" data-open-hub="bodies" aria-controls="driver-hub" aria-haspopup="dialog"><span class="body-shop-thumb"><canvas id="body-shop-thumb" width="300" height="200" aria-hidden="true"></canvas></span><span class="body-shop-entry-copy"><strong>CAR BODY</strong><small id="body-shop-current">Trail Stock</small><span>PREVIEW &amp; EQUIP <b aria-hidden="true">&#8599;</b></span></span></button>
+            <div class="purist-garage-tools"><strong>PURIST LEAGUE SETUP</strong><p>Switch off boost upgrades without selling your parts.</p><div><button type="button" data-enter-purist>ENTER PURIST SPEC</button><button type="button" data-restore-purist disabled>RESTORE PREVIOUS SETUP</button></div><span data-purist-garage-status role="status"></span></div>
+            <button id="open-engine-bay" class="shop-link" type="button">SWAP ENGINE <span aria-hidden="true">›</span></button>
+            <div class="paint-shop">
+              <div><h3>PAINT</h3><div id="palette" class="palette" aria-label="Car paint"></div></div>
+              <form id="number-form">
+                <label for="car-number">RACE NUMBER</label>
+                <div><input id="car-number" type="text" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" required><button type="submit">SET</button></div>
+              </form>
+            </div>
+            <fieldset class="livery-shop"><legend>CUSTOM LIVERY</legend>
+              <p>Free cosmetics. Changes appear on your car and save automatically.</p>
+              <div class="livery-grid"><label>STRIPES<select id="livery-stripe"></select></label><label>DECALS<select id="livery-decal"></select></label><label>WHEEL COLOR<select id="livery-wheel"></select></label><label>NUMBER STYLE<select id="livery-number-style"></select></label></div>
+              <div class="livery-tools"><label for="livery-color">STRIPE COLOR <input id="livery-color" type="color" aria-label="Stripe color"></label><button type="button" id="livery-reset">FACTORY LIVERY</button></div><small id="livery-status" role="status" aria-live="polite"></small>
+            </fieldset>
+            <label class="tyre-choice" for="tyre-compound"><span>RACE TYRE COMPOUND</span>
+              <select id="tyre-compound" aria-label="Race tyre compound">
+                <option value="soft">Soft · maximum dry grip</option>
+                <option value="medium">Medium · balanced</option>
+                <option value="hard">Hard · long life</option>
+                <option value="wet">Wet · rain and standing water</option>
+                <option value="rally" disabled>Rally · daily reward, day 5</option>
+                <option value="endurance" disabled>Endurance · daily reward, day 10</option>
+              </select>
+            </label>
+            <div class="tyre-purchase"><span id="tyre-price" role="status"></span><button type="button" id="buy-tyres" disabled>FITTED</button></div>
+            <button type="button" class="reward-shop-link" data-open-daily>Unlock exclusive paints &amp; tyres in Daily Rewards <span aria-hidden="true">↗</span></button>
+            <p id="tune-notice" class="tune-notice" role="status"></p>
+            <div id="parts-list" class="parts-list" aria-label="Vehicle upgrades"></div>
+          </section>
+
+          <section id="engines-pane" aria-labelledby="engine-bay-title" hidden>
+            <div class="eyebrow"><span></span> POWERTRAIN SHOP</div>
+            <h2 id="engine-bay-title" class="garage-title">ENGINE BAY</h2>
+            <p class="garage-intro">Five engines. Five personalities. Buy your next engine with Dirt Credits; owned engines are free to refit.</p>
+            <button id="engine-audition" class="shop-link" type="button">PREVIEW FITTED SOUND <span aria-hidden="true">♫</span></button>
+            <p id="engine-tip" class="engine-tip"></p>
+            <p id="engine-notice" class="engine-notice" role="status" aria-live="polite"></p>
+            <div id="powertrain-list" class="powertrain-list" aria-label="Available engines"></div>
+          </section>
+        </main>
+
+        <div class="car-caption" aria-hidden="true">
+          <div id="caption-number" class="car-caption-number">27</div>
+          <div><span>DIRTLINE RACING</span><strong id="caption-kit">STOCK BODY</strong></div>
+          <div class="inspect-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 0 1 16 0M4 8V3m0 5h5m11 8a9 9 0 0 1-16 0m16 0v5m0-5h-5"/></svg><small>DRAG TO<br>ROTATE</small></div>
+        </div>
+
+        <footer class="garage-footer" aria-label="Keyboard controls">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span></div>
+          <div><kbd>SPACE</kbd><span>BRAKE &amp; DRIFT</span></div>
+          <div><kbd>TAB</kbd><span>NITRO</span></div>
+          <div><kbd>R</kbd><span>RECOVER</span></div>
+          <div><kbd>G</kbd><kbd>Q</kbd>/<kbd>E</kbd><span>MANUAL / SHIFT · SHIFT CLUTCH</span></div>
+        </footer>
+      </section>
+
+      <section id="multiplayer-screen" class="multiplayer-screen" hidden aria-label="Multiplayer">
+        <div class="multiplayer-shell">
+          <header class="multiplayer-heading">
+            <div class="brand-mark" aria-hidden="true">///</div>
+            <div><div class="eyebrow"><span></span> DIRTLINE / MULTIPLAYER</div><h1>THE PRIVATE GRID</h1></div>
+            <button type="button" id="multiplayer-close" class="icon-button multiplayer-close" aria-label="Back to garage">×</button>
+          </header>
+          <section id="multiplayer-home" class="multiplayer-card">
+            <div class="mp-intro"><h2>RACE WITH FRIENDS</h2><p>Create a private room or join with a friend's code.</p></div>
+            <div class="multiplayer-actions mp-entry-actions"><button type="button" id="invite-friend" class="mp-entry"><span class="mp-entry-number">01 / HOST</span><strong>INVITE FRIENDS <span aria-hidden="true">↗</span></strong><small>Create a room. Share the code.</small></button><button type="button" id="join-friend" class="mp-entry"><span class="mp-entry-number">02 / JOIN</span><strong>JOIN A FRIEND <span aria-hidden="true">↗</span></strong><small>Enter a five-character room code.</small></button></div>
+            <div class="mp-spec-strip"><div><strong>10</strong><span>DRIVERS MAX</span></div><div><strong>04</strong><span>LAPS</span></div><div><strong>V8</strong><span>EQUAL STAGE 5 CARS</span></div></div>
+            <p class="mp-footnote"><i></i> Automatic or manual shifting · Vote for your circuit · Race your friends</p>
+          </section>
+          <section id="multiplayer-host" class="multiplayer-card" hidden>
+            <div class="eyebrow"><span></span> YOUR PRIVATE LOBBY</div><h2>SHARE YOUR ROOM CODE</h2>
+            <div class="room-code-row"><strong id="room-code">-----</strong><button type="button" id="copy-room-code" class="action action-secondary" disabled>COPY</button></div>
+            <p class="mp-instructions">Share this code with up to 9 friends. Have them click Multiplayer → Join a Friend and enter this 5-character code.</p>
+            <div class="mp-roster-head"><strong>LOBBY DRIVERS</strong><span id="lobby-count">1 / 10</span></div>
+            <ol id="lobby-roster" class="mp-roster"></ol>
+            <p id="host-status" class="mp-status" role="status">Waiting for friends to join…</p>
+            <button type="button" id="lobby-start" class="action action-primary" disabled>START · MAP VOTING</button>
+          </section>
+          <section id="multiplayer-join" class="multiplayer-card" hidden>
+            <div class="eyebrow"><span></span> YOUR GRID SPOT IS WAITING</div><h2>ENTER ROOM CODE</h2>
+            <form id="join-room-form" class="room-join-row"><input id="join-room-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Five-character room code" placeholder="ABCDE"><button type="submit" class="action action-primary">JOIN RACE <span aria-hidden="true">↗</span></button></form>
+            <p class="mp-instructions">Ask the friend hosting the lobby to click Invite Friend and send you their 5-character code.</p>
+            <p id="join-status" class="mp-status" role="status" aria-live="polite"></p>
+          </section>
+          <section id="multiplayer-map" class="multiplayer-card mp-map-card" hidden>
+            <div class="eyebrow"><span></span> EVERY DRIVER GETS A VOTE</div><div class="mp-map-title"><h2>VOTE FOR A MAP</h2><strong><span id="map-countdown">10</span><small> SEC</small></strong></div>
+            <p class="mp-instructions">Click a map to vote. Most votes wins after 10 seconds. Ties, or no votes, are decided at random.</p>
+            <div id="mp-course-select" class="mp-courses" aria-label="Multiplayer default tracks"></div>
+          </section>
+          <section id="multiplayer-lost" class="multiplayer-card" hidden>
+            <div class="eyebrow"><span></span> REMOVED FROM RACE</div><h2>CONNECTION LOST</h2>
+            <p id="mp-lost-copy" class="mp-instructions" role="alert">Connection Lost: Unstable or disconnected internet. You have been removed from the race and cannot participate.</p>
+            <button type="button" id="mp-lost-return" class="action action-primary">RETURN TO MAIN MENU</button>
+          </section>
+          <section id="multiplayer-wait" class="multiplayer-card" hidden>
+            <div class="eyebrow"><span></span> RACE CONTROL</div><h2 id="multiplayer-wait-title">WAITING FOR HOST</h2><p id="multiplayer-wait-copy" class="mp-instructions"></p>
+            <div id="mp-client-lobby-roster" class="mp-live-results" hidden><strong>CONNECTED DRIVERS</strong><ol id="mp-client-roster" class="mp-roster"></ol></div>
+            <div id="mp-live-results" class="mp-live-results" hidden><strong>FINISH ORDER</strong><ol id="mp-result-standings" class="mp-roster"></ol></div>
+            <div class="multiplayer-actions"><button type="button" id="mp-redo" class="action action-primary" hidden>REDO RACE</button><button type="button" id="mp-exit" class="action action-secondary">LEAVE SESSION</button></div>
+          </section>
+        </div>
+      </section>
+      <div id="mp-race-banner" class="mp-race-banner" role="status" aria-live="polite" hidden></div>
+      <aside id="mp-race-standings" class="mp-race-standings" hidden aria-label="Multiplayer finish times"><strong>FINISH TIMES</strong><ol id="mp-race-results"></ol></aside>
+
+      <section id="race-hud" class="race-hud" aria-label="Race dashboard" hidden>
+        <div class="hud-top-left">
+          <div class="minimap hud-card">
+            <div class="minimap-heading"><span>CIRCUIT</span><strong id="map-title"></strong></div>
+            <div id="race-weather" class="race-weather"></div>
+            <canvas id="minimap" width="336" height="216" aria-label="Circuit minimap with car positions"></canvas>
+          </div>
+          <div class="map-key"><i></i> YOU <b></b> RIVALS</div>
+          <div id="race-event" class="race-event" hidden></div>
+          <div id="race-duel" class="race-duel" hidden></div>
+          <div class="race-stats hud-card">
+            <div class="stat"><span>POSITION</span><strong><b id="race-position">6</b><small> / 6</small></strong></div>
+            <div class="stat"><span>LAP</span><strong><b id="race-lap">1</b><small> / 3</small></strong></div>
+            <div class="race-time"><span>TIME</span><strong id="race-time">0:00.000</strong></div>
+            <div class="race-time race-delta"><span>BEST LAP DELTA</span><strong id="race-delta">--</strong></div>
+            <div class="race-time race-target"><span>STAR TARGET</span><strong id="race-goal"></strong></div>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="race-options">
+            <button type="button" id="mp-race-exit" class="action action-secondary" hidden>LEAVE SESSION</button>
+            <button type="button" class="icon-button sound-button" aria-label="Mute sound" title="Sound (M)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm12-.5a4.9 4.9 0 0 1 0 7m2-9.5a8.4 8.4 0 0 1 0 12"/><path class="sound-slash" d="m3 3 18 18"/></svg>
+            </button>
+            <button type="button" id="pause-race" class="icon-button" aria-label="Pause race" title="Pause (Esc)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg>
+            </button>
+          </div>
+          <div class="transmission-controls" aria-label="Transmission controls">
+            <button type="button" id="toggle-transmission" aria-pressed="false" title="Switch automatic / manual (G)"><kbd>G</kbd><span>TRANSMISSION<strong id="transmission-mode">AUTO</strong></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m10-14v7H7m5-7v14"/><circle cx="7" cy="4" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="17" cy="4" r="2"/></svg></button>
+            <div class="shift-controls"><button type="button" id="shift-down" disabled aria-label="Downshift (Q)"><kbd>Q</kbd> GEAR −</button><button type="button" id="shift-up" disabled aria-label="Upshift (E)">GEAR + <kbd>E</kbd></button></div>
+          </div>
+        </div>
+
+        <div id="race-message" class="race-message" hidden><span id="message-title"></span><strong id="message-detail"></strong></div>
+        <div id="wrong-way" class="wrong-way" hidden>WRONG WAY</div>
+
+        <div class="surface hud-card">
+          <div class="surface-main"><span id="surface-dot"></span><div><span>TRACK SURFACE</span><strong id="surface-name">Asphalt</strong></div></div>
+          <div id="rut-status" class="rut-status"></div>
+          <div class="grip"><span>GRIP</span><div id="grip-meter" role="meter" aria-label="Traction" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div></div>
+          <div id="mud-row" class="grip" hidden><span>MUD</span><div id="mud-meter" role="meter" aria-label="Mud coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+          <div class="tire-row"><span>TYRE °C</span><div id="tyre-temp-meter" role="meter" aria-label="Tyre temperature" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"><i></i></div><b id="tyre-temp">55°</b></div>
+          <div class="tire-row"><span>WEAR</span><div id="tyre-wear-meter" role="meter" aria-label="Tyre wear" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><b id="tyre-wear">0%</b></div>
+        </div>
+
+        <div id="race-instruments" class="instrument-cluster" aria-label="Driving instruments">
+          <div id="race-powertrain" class="race-powertrain" aria-label="Engine revs">
+            <div class="race-motor">
+              <div class="race-motor-heading"><span id="race-rpm"></span></div>
+              <div hidden><strong id="race-engine-name"></strong><small id="race-gear-mode"></small></div>
+              <div id="race-rev-gauge" class="rev-gauge" role="meter" aria-label="Engine revs" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <svg viewBox="0 0 224 96" aria-hidden="true">
+                  <path class="rev-track" d="M48 66 A68 68 0 0 1 176 66" pathLength="100"/>
+                  <path class="rev-red-zone" d="M48 66 A68 68 0 0 1 176 66" pathLength="100"/>
+                  <g id="rev-ticks"></g>
+                  <line id="rev-needle" x1="112" y1="79" x2="64" y2="66"/>
+                  <circle class="rev-hub" cx="112" cy="79" r="4"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="speedometer" aria-label="Speedometer">
+            <div id="drift" class="drift" hidden>DRIFTING</div>
+            <svg class="gauge" viewBox="0 0 224 174" aria-hidden="true">
+              <path class="gauge-track" d="M36 155 A93 93 0 1 1 188 155" pathLength="100"/>
+              <path id="speed-fill" class="gauge-fill" d="M36 155 A93 93 0 1 1 188 155" pathLength="100"/>
+              <g id="gauge-ticks"></g>
+            </svg>
+            <div class="gauge-reading"><span id="gear" class="gear">GEAR 1</span><strong id="speed">0</strong><span class="units">KMPH</span></div>
+          </div>
+
+        </div>
+
+        <div id="boost-panel" class="boost-panel hud-card" aria-label="Boost gauges">
+          <div class="nitro-title"><strong id="boost-label">NITRO</strong><kbd>TAB</kbd></div>
+          <div id="nitro-meter" class="nitro-meter" role="meter" aria-label="Nitro charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+          <div class="boost-status"><span id="nitro-status">READY</span><span id="turbo-status">TURBO · 19.3 KMPH</span></div>
+          <div id="turbo-meter" class="turbo-meter" role="meter" aria-label="Turbo boost pressure" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        </div>
+
+        <div class="race-keys single-race-keys" aria-hidden="true"><kbd>G</kbd> MANUAL <kbd>Q</kbd>/<kbd>E</kbd> SHIFT <kbd>R</kbd> RECOVER <kbd>ESC</kbd> PAUSE</div>
+        <div class="race-keys mp-driving-keys" aria-hidden="true" hidden><kbd>G</kbd> MANUAL <kbd>Q</kbd>/<kbd>E</kbd> SHIFT <kbd>SHIFT</kbd> CLUTCH <kbd>TAB</kbd> NITRO</div>
+        <div class="touch-controls" aria-label="Touch driving controls">
+          <div class="touch-steering" aria-label="Steering">
+            <button type="button" data-drive-key="KeyA" aria-label="Steer left">◀</button>
+            <button type="button" data-drive-key="KeyD" aria-label="Steer right">▶</button>
+          </div>
+          <div class="touch-pedals" aria-label="Pedals">
+            <button type="button" class="touch-throttle" data-drive-key="KeyW" aria-label="Accelerate">GO</button>
+            <button type="button" class="touch-brake" data-drive-key="KeyS" aria-label="Brake or reverse">BRAKE</button>
+            <button type="button" class="touch-boost" data-drive-key="Tab" aria-label="Turn nitro on" aria-pressed="false">BOOST</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="overlay" class="overlay" hidden>
+        <section id="pause-panel" class="dialog" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+          <div class="eyebrow"><span></span> RACE CONTROL</div>
+          <h2 id="pause-title">PAUSED</h2>
+          <button type="button" class="guide-link" data-driving-guide>DRIVING GUIDE <span aria-hidden="true">↗</span></button>
+          <div class="dialog-actions">
+            <button type="button" id="resume-race" class="action action-primary">RESUME RACE</button>
+            <button type="button" id="restart-race" class="action action-secondary">RESTART</button>
+            <button type="button" id="exit-race" class="action action-secondary">GARAGE</button>
+          </div>
+        </section>
+        <template id="engine-purchase-template">
+          <section class="dialog purchase-dialog" role="dialog" aria-modal="true" aria-labelledby="engine-purchase-title">
+            <div class="eyebrow"><span></span> POWERTRAIN SHOP</div>
+            <h2 id="engine-purchase-title">BUY ENGINE?</h2>
+            <p class="purchase-copy">Purchase the <strong data-engine-purchase-name></strong> engine for <strong data-engine-purchase-cost></strong>?</p>
+            <div class="dialog-actions">
+              <button type="button" class="action action-primary" data-engine-purchase-confirm>PURCHASE ENGINE</button>
+              <button type="button" class="action action-secondary" data-engine-purchase-cancel>CANCEL</button>
+            </div>
+          </section>
+        </template>
+        <section id="result-panel" class="dialog results" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+          <div id="result-course" class="eyebrow"><span></span><b></b></div>
+          <h2 id="result-title">RACE COMPLETE</h2>
+          <p id="result-summary" class="result-summary"></p>
+          <div id="result-reward" class="result-reward" hidden><strong></strong><span></span></div>
+          <ul id="result-stars" class="result-stars" aria-label="Race stars"></ul>
+          <p id="result-extra" class="result-extra" hidden></p>
+          <table><thead><tr><th scope="col">POS</th><th scope="col">DRIVER</th><th scope="col">TIME</th></tr></thead><tbody id="result-list"></tbody></table>
+          <div class="dialog-actions result-actions">
+            <button type="button" id="watch-replay" class="action action-secondary" hidden>WATCH REPLAY</button>
+            <button type="button" id="next-career" class="action action-primary" hidden>NEXT EVENT</button>
+            <button type="button" id="feature-race" class="action action-primary" hidden>START FEATURE RACE</button>
+            <button type="button" id="retry-race" class="action action-primary">RACE AGAIN</button>
+            <button type="button" id="back-garage" class="action action-secondary">GARAGE</button>
+          </div>
+        </section>
+      </div>
+
+      <dialog id="settings-dialog" class="garage-dialog settings-dialog" aria-labelledby="settings-title">
+        <header class="garage-dialog-heading"><div><div class="eyebrow"><span></span> GAME SETTINGS</div><h2 id="settings-title">GRAPHICS &amp; SOUND</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Close settings">×</button></header>
+        <div class="settings-frame-limit"><strong>60 FPS</strong><span>FIXED FRAME LIMIT<br>All graphics presets target 60 FPS.</span></div>
+        <fieldset class="graphics-options"><legend>GRAPHICS QUALITY</legend>
+          <label><input type="radio" name="graphics-quality" value="high"><span><strong>HIGH</strong><small>Full scenery, soft shadows &amp; reflections</small></span></label>
+          <label><input type="radio" name="graphics-quality" value="medium"><span><strong>MEDIUM</strong><small>Lighter scenery, standard shadows</small></span></label>
+          <label><input type="radio" name="graphics-quality" value="low"><span><strong>LOW</strong><small>Reduced resolution, shadows off</small></span></label>
+        </fieldset>
+        <p id="graphics-notice" class="settings-notice" role="status"></p>
+        <button type="button" class="settings-sound sound-button"><span>SOUND</span><strong data-sound-state>ON</strong></button>
+        <button type="button" class="action action-primary" data-close-dialog>DONE</button>
+      </dialog>
+
+      <dialog id="driving-guide" class="garage-dialog driving-guide" aria-labelledby="driving-guide-title">
+        <header class="garage-dialog-heading"><div><div class="eyebrow">DRIVER ESSENTIALS</div><h2 id="driving-guide-title">TAKE CONTROL</h2></div><button type="button" class="icon-button" data-guide-close aria-label="Close driving guide">&times;</button></header>
+        <div class="guide-controls"><div><kbd>W</kbd><span>ACCELERATE</span></div><div><kbd>A</kbd><kbd>D</kbd><span>STEER</span></div><div><kbd>S</kbd><span>BRAKE / REVERSE</span></div><div><kbd>SPACE</kbd><span>BRAKE / INITIATE DRIFT</span></div><div><kbd>TAB</kbd><span>NITRO</span></div><div><kbd>R</kbd><span>RECOVER / SOLO RACES</span></div><div><kbd>G</kbd><span>AUTO / MANUAL</span></div><div><kbd>Q</kbd><kbd>E</kbd><span>SHIFT DOWN / UP</span></div><div><kbd>SHIFT</kbd><span>HOLD CLUTCH</span></div><div><kbd>ESC</kbd><span>PAUSE / SOLO RACES</span></div></div>
+        <div class="guide-tip"><strong>GET THE PERFECT START</strong><p>Press W as GO appears. You can also hold W + Shift on the grid, then release Shift on green.</p></div>
+        <p class="guide-touch">Press Tab (or tap BOOST) once to keep nitro on; press again to stop and save charge. Braking, reverse, clutch, recovery or an empty tank also stops it. Turbo builds automatically above 19.3 kmph under throttle: watch the boost bar for its extra acceleration and speed.</p>
+      </dialog>
+
+      <dialog id="daily-dialog" class="garage-dialog daily-dialog" aria-labelledby="daily-title">
+        <header class="garage-dialog-heading"><div><div class="eyebrow"><span></span> DAILY LOGIN</div><h2 id="daily-title">DAILY REWARDS</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Close daily rewards">×</button></header>
+        <p class="daily-rules">One reward each calendar day. Miss a day and that reward is skipped. The calendar keeps moving.</p>
+        <div class="daily-cycle"><strong id="daily-today"></strong><span>14-DAY CALENDAR</span></div>
+        <ol id="daily-reward-grid" class="daily-reward-grid" aria-label="Daily login reward calendar"></ol>
+        <p class="daily-repeat">A new calendar starts every 14 days. Already own a paint or tyre reward? Get DC instead.</p>
+        <div class="daily-claim-row"><button type="button" id="daily-claim" class="action action-primary">CLAIM 600 DC</button><button type="button" class="action action-secondary" data-close-dialog>GARAGE</button></div>
+        <p id="daily-status" class="daily-status" role="status" aria-live="polite"></p>
+      </dialog>
+
+      <dialog id="driver-hub" class="garage-dialog driver-hub body-shop-dialog" aria-labelledby="driver-hub-title">
+        <header class="garage-dialog-heading"><div><div class="eyebrow">GARAGE / BODY SHOP <span id="driver-hub-wallet"></span></div><h2 id="driver-hub-title">CAR BODY</h2></div><button type="button" class="icon-button" data-hub-close aria-label="Close car body shop">&times;</button></header>
+        <section data-hub-section="bodies" aria-label="Car bodies">
+          <p class="hub-intro">Choose a silhouette. Drag the preview to inspect it, then select an owned body to fit it. All bodies work with every engine. Ravager RX is the Season 6 works stock car and includes maximum-stage aerodynamics.</p>
+          <div class="body-preview-wrap"><canvas id="body-preview" aria-label="3D preview of selected car body"></canvas><div class="preview-controls"><button type="button" id="body-turn-left" aria-label="Rotate preview left">&#8630;</button><strong id="body-preview-name">Trail Stock</strong><button type="button" id="body-turn-right" aria-label="Rotate preview right">&#8631;</button></div></div>
+          <div id="body-cards" class="hub-grid"></div>
+        </section>
+        <p id="driver-hub-status" class="hub-status" role="status" aria-live="polite"></p>
+      </dialog>
+      <dialog id="career-office" class="garage-dialog career-office" aria-labelledby="career-office-title">
+        <header class="garage-dialog-heading"><div><div class="eyebrow">CAREER / YOUR PROGRESS <span id="career-office-wallet"></span></div><h2 id="career-office-title">CAREER DESK</h2></div><button type="button" class="icon-button" data-career-close aria-label="Close career desk">&times;</button></header>
+        <nav class="hub-tabs" aria-label="Career desk sections"><button type="button" data-career-tab="milestones" aria-pressed="true">MILESTONES</button><button type="button" data-career-tab="sponsors" aria-pressed="false">SPONSORS</button><button type="button" data-career-tab="rivals" aria-pressed="false">RIVALRIES</button><button type="button" data-career-tab="team" aria-pressed="false">TEAM CAREER</button></nav>
+        <section data-career-section="milestones" aria-label="Career milestone rewards">
+          <p class="hub-intro">Clear a season or collect Career stars, then claim your reward. Body rewards can be equipped in Upgrades &gt; Car Body. Claims and unlocked bodies stay yours after a Career reset. Each milestone pays once.</p><div id="milestone-cards" class="hub-grid"></div>
+        </section>
+        <section data-career-section="sponsors" aria-label="Sponsor contracts" hidden>
+          <p class="hub-intro">Choose one active contract. Career, Quick Race and Purist finishes count from your next race. Switching contracts preserves progress. Each contract pays automatically once; qualifying, replays, abandoned races and multiplayer do not count.</p><div id="sponsor-cards" class="hub-grid"></div>
+        </section>
+        <section data-career-section="rivals" aria-label="Recurring opponents and rivalry challenges" hidden>
+          <p class="hub-intro">The same five drivers return every race. Track your head-to-head record and accept one challenge at a time. Career, Quick Race and Purist finishes count; qualifying, replay playback and multiplayer do not. Each challenge pays once. Recruiting your active rival pauses their challenge.</p><div id="rival-cards" class="hub-grid"></div>
+        </section>
+        <section data-career-section="team" aria-label="Team career and championship" hidden>
+          <p class="hub-intro">Recruit one of the recurring drivers to race beside you in Career. T. Wynn joins free. Recruitment fees are paid once; switch between signed drivers for free. Your teammate wears your colors and keeps their own car performance.</p>
+          <form id="team-name-form" class="team-name-form"><label for="team-name">TEAM NAME<input id="team-name" maxlength="24" required autocomplete="off"></label><button type="submit">SAVE NAME</button></form>
+          <div class="team-championship"><div class="team-board-heading"><h3>TEAM CHAMPIONSHIP</h3><label for="team-season">SEASON <select id="team-season" aria-label="Team championship season"></select></label></div><p id="team-rounds"></p><ol id="team-standings" class="team-standings"></ol><p>Both drivers score 100 / 75 / 60 / 50 / 40 / 30 points by finishing position. The other four drivers form Ridge Union and Summit Motorsport. Each event keeps your best combined score; replays only add an improvement. Recruiting later never awards past points.</p></div>
+          <div id="teammate-cards" class="hub-grid"></div><button type="button" id="team-release" class="crew-secondary">RACE WITHOUT A TEAMMATE</button>
+        </section>
+        <p id="career-office-status" class="hub-status" role="status" aria-live="polite"></p>
+      </dialog>
+      <section id="replay-controls" class="replay-controls" aria-label="Race replay controls" hidden>
+        <div class="replay-heading"><span>RACE REPLAY</span><small id="replay-time"></small></div>
+        <input id="replay-seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Replay position">
+        <div class="replay-buttons"><button type="button" id="replay-play">PAUSE</button><button type="button" id="replay-restart">RESTART</button><label>Speed <select id="replay-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>Camera <select id="replay-camera"><option value="chase">Chase</option><option value="orbit">Orbit</option><option value="overhead">Overhead</option></select></label><button type="button" id="replay-photo">PHOTO MODE</button><button type="button" id="replay-exit">BACK TO RESULTS</button></div>
+      </section>
+      <dialog id="garage-style-dialog" class="garage-dialog" aria-labelledby="garage-style-title"><header class="garage-dialog-heading"><div><div class="eyebrow">YOUR WORKSHOP / SAVED COSMETICS</div><h2 id="garage-style-title">MAKE IT YOURS</h2></div><button type="button" class="icon-button" data-experience-close aria-label="Close garage customization">&times;</button></header><div class="garage-style-grid"><label class="experience-field">LIGHTING THEME<select id="garage-lighting"></select></label><label class="experience-field">WALL BANNER<select id="garage-banner"></select></label><label class="experience-field">DECORATIONS<select id="garage-decor"></select></label><label class="experience-field">BRIGHTNESS <output id="garage-brightness-value">100%</output><input id="garage-brightness" type="range" min="60" max="140" step="5" value="100"></label></div><label class="workshop-setting"><input id="garage-trophies" type="checkbox" checked><span><strong>DISPLAY EARNED TROPHIES</strong><small id="garage-awards"></small></span></label><p class="experience-note">Team banners use your team name and paint accent. All themes and decorations are free. Drag the car in the showroom to inspect your workshop.</p><div class="experience-actions"><button type="button" id="garage-inspect">VIEW GARAGE</button><button type="button" id="garage-style-reset">FACTORY WORKSHOP</button></div><p id="garage-style-status" role="status"></p><p id="garage-style-save" class="experience-note"></p></dialog>
+      <button type="button" id="garage-inspect-exit" class="garage-inspect-exit">BACK TO GARAGE MENUS</button>
+      <section id="photo-controls" class="photo-controls" aria-label="Replay photo mode controls" hidden><div class="photo-heading"><strong>PHOTO MODE</strong><span>Drag to look / WASD to move / R-F up-down / wheel to move / H hide controls</span></div><div class="photo-settings"><label>FIELD OF VIEW <input id="photo-fov" type="range" min="25" max="95" value="59"><output id="photo-fov-value">59 deg</output></label><label>PNG SIZE<select id="photo-resolution"><option value="1">Screen resolution</option><option value="2">2x resolution</option></select></label><button type="button" id="photo-home">RESET CAMERA</button><button type="button" id="photo-hide-controls">HIDE CONTROLS</button><button type="button" id="photo-capture">SAVE PNG</button><button type="button" id="photo-exit">BACK TO REPLAY</button></div><div class="photo-move-pad" aria-label="Touch photo camera movement"><button type="button" data-photo-move="KeyA" aria-label="Move camera left">LEFT</button><button type="button" data-photo-move="KeyW" aria-label="Move camera forward">FORWARD</button><button type="button" data-photo-move="KeyS" aria-label="Move camera back">BACK</button><button type="button" data-photo-move="KeyD" aria-label="Move camera right">RIGHT</button><button type="button" data-photo-move="KeyR" aria-label="Raise camera">UP</button><button type="button" data-photo-move="KeyF" aria-label="Lower camera">DOWN</button></div><p id="photo-status" role="status" aria-live="polite"></p></section><button type="button" id="photo-show-controls" class="photo-show-controls" hidden>SHOW PHOTO CONTROLS</button>
+      <div id="startup-error" class="startup-error" role="alert" hidden></div>
+      <noscript><p class="startup-error">Enable JavaScript to play Dirtline.</p></noscript>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

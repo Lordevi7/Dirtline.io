@@ -1,0 +1,139 @@
+﻿.experience-entry { display:flex; flex-direction:column; gap:6px; min-height:62px; width:100%; margin:12px 0; padding:13px 15px; border:1px solid #c6db8d59; border-radius:5px; background:linear-gradient(115deg,#2b3b28,#18271f); color:var(--white); text-align:left; }
+.experience-entry strong { color:var(--accent); font:italic 800 22px/1.1 var(--display); }
+.experience-entry small { color:var(--muted); font:500 11px/1.4 var(--body); }
+.experience-field { display:flex; flex-direction:column; gap:8px; min-width:0; margin-bottom:14px; color:var(--muted); font:700 10px/1.4 var(--body); letter-spacing:.05em; }
+.experience-field select, .photo-settings select { width:100%; min-width:0; min-height:40px; padding:8px; border:1px solid var(--line); border-radius:4px; background:#13221c; color:var(--white); font:600 12px var(--body); }
+.experience-note { margin:12px 0; color:var(--muted); font-size:12px; line-height:1.6; }
+.garage-style-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.experience-field input[type='range'] { min-width:0; width:100%; accent-color:var(--accent); }
+.workshop-setting { display:flex; align-items:flex-start; gap:12px; margin:18px 0; color:var(--white); font-size:12px; line-height:1.6; }
+.workshop-setting input { flex:0 0 20px; width:20px; height:20px; accent-color:var(--accent); }
+.workshop-setting span { min-width:0; }
+.workshop-setting small { display:block; color:var(--muted); font-size:11px; }
+.experience-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.experience-actions button, .garage-inspect-exit, .photo-controls button, .photo-show-controls { min-height:42px; padding:10px 13px; border:1px solid var(--line); border-radius:4px; background:#233727; color:var(--white); font:700 11px var(--body); }
+#garage-style-status { margin-top:12px; color:var(--accent); font-size:12px; }
+.garage-inspect-exit { display:none; position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:30; background:#13271deb; color:var(--accent); white-space:nowrap; }
+.garage-inspecting .garage-header, .garage-inspecting .garage-stats, .garage-inspecting .garage-panel, .garage-inspecting .car-caption, .garage-inspecting .garage-footer { display:none; }
+.garage-inspecting .garage-inspect-exit { display:block; }
+.photo-controls { position:fixed; z-index:30; inset:auto 16px 16px; max-width:1140px; max-height:48dvh; overflow:auto; margin-inline:auto; padding:15px; border:1px solid #a9cf9d66; border-radius:7px; background:#10231df5; color:var(--white); box-shadow:0 5px 30px #0008; }
+.photo-heading { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+.photo-heading strong { font:italic 800 25px var(--display); color:var(--accent); }
+.photo-heading span { color:var(--muted); font-size:11px; }
+.photo-settings { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.photo-settings label { display:flex; flex-direction:column; gap:6px; min-width:120px; color:var(--muted); font-size:9px; }
+.photo-settings input[type='range'] { width:155px; max-width:100%; accent-color:var(--accent); }
+.photo-settings output { color:var(--white); }
+#photo-capture { background:var(--accent); color:#18241c; }
+.photo-move-pad { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+.photo-move-pad button { flex:1; min-width:62px; touch-action:none; }
+#photo-status { color:var(--muted); font-size:11px; margin-top:10px; line-height:1.5; }
+.photo-show-controls { position:fixed; z-index:30; bottom:16px; right:16px; opacity:.72; }
+#scene.photo-active { touch-action:none; cursor:grab; }
+@media(max-width:700px){.race-options{gap:6px}.garage-style-grid{gap:10px}.photo-controls{inset-inline:8px;bottom:8px;padding:12px;max-height:52dvh}.photo-settings{gap:7px}.photo-settings label{min-width:100px;flex:1}.photo-settings button{flex:1;min-width:100px}.photo-heading{gap:6px}.photo-controls button{padding:8px;font-size:10px}.experience-entry strong{font-size:20px}}
+@media(max-height:500px){.photo-controls{max-height:46dvh;padding:10px}.photo-heading{margin-bottom:6px}.photo-heading span{font-size:9px}.photo-move-pad{margin-top:8px}.photo-move-pad button{min-height:34px}}
+
+/* The league chooser and Endurance Masters browse along a single horizontal row. */
+.garage-panel[data-pane='career'][data-race-view='choices'] #career-pane,
+.garage-panel[data-pane='career'][data-race-view='endurance'] #career-pane { overflow:hidden; }
+#career-pane > .race-choices { flex:1 1 0; flex-shrink:1; }
+#race-choices { display:flex; align-items:stretch; gap:28px; max-width:1360px; padding:8px 14px 16px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-padding-inline:14px; scrollbar-width:thin; scrollbar-color:#7c8ea4 #15202d; overscroll-behavior-x:contain; }
+#race-choices > .division-card { flex:0 0 clamp(290px,37vw,460px); min-height:0; scroll-snap-align:start; }
+#race-choices .division-choice { flex:1 1 0; min-height:0; }
+#race-choices .division-image { flex:1 1 0; min-height:60px; height:auto; }
+#race-choices .division-index { flex:none; min-height:48px; padding-block:10px; }
+#race-choices .division-name { flex:none; padding:14px 20px; }
+#race-choices .division-name > strong { font-size:clamp(29px,2.8vw,40px); }
+#race-choices .division-card > p { flex:none; margin:10px 20px 0; }
+#race-choices .division-tag { flex:none; padding:12px 20px; min-height:40px; }
+#race-choices .purist-badges { display:none; }
+.endurance-league-card { --division-accent:#c9adff; --division-rgb:155,113,222; border-color:#c2a0f378; border-bottom-color:var(--division-accent); background:linear-gradient(125deg,#302348,#151c2a 75%); }
+.race-scroll-controls { display:flex; flex:none; align-items:center; justify-content:flex-end; gap:8px; width:100%; max-width:1360px; margin:8px auto 0; color:#9fb4c8; font:700 9px/1.4 var(--body); letter-spacing:.08em; }
+.race-scroll-controls > span { flex:1; }
+.race-scroll-controls button { flex:0 0 42px; min-height:36px; border:1px solid #a5bdd34d; border-radius:4px; background:#172638; color:#d9eafa; font-size:22px; }
+.race-scroll-controls button:disabled { opacity:.3; cursor:default; }
+#endurance-division { flex:1 1 0; min-height:0; overflow:hidden; gap:12px; }
+.endurance-toolbar { display:flex; flex:none; align-items:center; justify-content:space-between; gap:20px; }
+.endurance-toolbar h3 { margin:8px 0; color:#dac5ff; font:italic 900 clamp(25px,3vw,40px)/1 var(--display); }
+.endurance-toolbar p { margin:0; color:#bfc5d2; font-size:12px; line-height:1.5; }
+.endurance-toolbar .eyebrow { font-size:9px; color:#c9adff; }
+.endurance-toolbar .experience-field { flex:0 0 190px; margin:0; }
+.endurance-cards { display:flex; flex:1 1 0; min-height:0; gap:20px; padding:4px 2px 12px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:#b49ad8 #15202d; overscroll-behavior-x:contain; }
+.endurance-card { display:flex; flex:0 0 clamp(280px,35vw,420px); flex-direction:column; min-height:0; padding:clamp(16px,2vw,26px); border-color:#c2a0f34d; background:linear-gradient(145deg,#30234666,#101d2b); scroll-snap-align:start; }
+.endurance-course { display:block; margin-bottom:14px; color:#c6a6f3; font:700 9px/1.4 var(--body); letter-spacing:.15em; }
+.endurance-card h3 { font-size:clamp(28px,2.7vw,38px); }
+.endurance-card p { flex:1; min-height:0; margin:8px 0; max-width:36ch; }
+.endurance-card > strong { color:#dbc5ff; font-size:13px; }
+.endurance-card small { flex:none; margin:12px 0; }
+.endurance-card button { flex:none; width:100%; margin-top:8px; border-color:#b9a0d8; background:#c9adff; color:#1d1830; }
+.endurance-card button:hover:not(:disabled) { background:#dfcbff; color:#1d1830; }
+@media(max-width:700px) {
+  #race-choices { gap:20px; padding-inline:10px; scroll-padding-inline:10px; }
+  #race-choices > .division-card { flex-basis:calc(100% - 20px); }
+  #race-choices .division-name > strong { font-size:31px; }
+  .race-scroll-controls { font-size:8px; letter-spacing:.03em; }
+  .endurance-toolbar { flex-wrap:wrap; gap:12px; }
+  .endurance-toolbar > div { width:100%; }
+  .endurance-toolbar h3 { margin:6px 0; font-size:30px; }
+  .endurance-toolbar .experience-field { flex:1; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; }
+  .endurance-cards { gap:14px; }
+  .endurance-card { flex-basis:calc(100% - 18px); padding:18px; }
+}
+@media(max-height:650px) {
+  .garage-panel[data-pane='career'][data-race-view='choices'] .race-hub-heading,
+  .garage-panel[data-pane='career'][data-race-view='endurance'] .race-hub-heading { margin-bottom:8px; }
+  #race-choices { padding-top:2px; padding-bottom:8px; gap:24px; }
+  #race-choices > .division-card { flex-basis:clamp(300px,48vw,440px); }
+  #race-choices .division-choice { display:grid; grid-template-columns:40% minmax(0,1fr); grid-template-rows:26px minmax(0,1fr); }
+  #race-choices .division-image { grid-column:1; grid-row:1 / 3; min-height:0; height:100%; border:0; }
+  #race-choices .division-index { grid-column:2; grid-row:1; min-height:26px; padding:3px 10px; font-size:20px; gap:8px; }
+  #race-choices .division-index > span { font-size:7px; letter-spacing:.06em; }
+  #race-choices .division-index svg { width:22px; height:22px; }
+  #race-choices .division-name { grid-column:2; grid-row:2; padding:6px 10px; border-top-width:2px; }
+  #race-choices .division-name > strong { font-size:24px; }
+  #race-choices .division-name > strong > span { font-size:22px; }
+  #race-choices .division-type { margin-top:4px; font-size:7px; line-height:1.3; letter-spacing:0; }
+  #race-choices .division-card > p { margin:6px 18px 0; font-size:10px; }
+  #race-choices .division-tag { min-height:24px; padding:6px 12px; font-size:7px; }
+  .race-scroll-controls { margin-top:4px; }
+  .race-scroll-controls button { min-height:30px; }
+  #endurance-division { gap:8px; }
+  .endurance-toolbar { gap:14px; flex-wrap:nowrap; }
+  .endurance-toolbar > div { width:auto; }
+  .endurance-toolbar h3 { margin:0 0 5px; font-size:26px; }
+  .endurance-toolbar .eyebrow { display:none; }
+  .endurance-toolbar p { font-size:10px; }
+  .endurance-toolbar .experience-field { flex:0 0 150px; display:flex; gap:4px; font-size:8px; }
+  .endurance-toolbar select { min-height:34px; padding:5px 8px; }
+  .endurance-card { flex-basis:470px; display:grid; grid-template-columns:minmax(0,1fr) 175px; grid-template-rows:auto 1fr auto; gap:5px 20px; padding:12px 16px; }
+  .endurance-course { margin:0; grid-column:1; grid-row:1; align-self:end; font-size:8px; }
+  .endurance-card h3 { grid-column:1; grid-row:2; align-self:start; margin:0; font-size:29px; }
+  .endurance-card p { grid-column:1; grid-row:3; margin:0; font-size:10px; line-height:1.4; }
+  .endurance-card > strong { grid-column:2; grid-row:1; margin:0; font-size:10px; }
+  .endurance-card small { grid-column:2; grid-row:2; margin:0; align-self:center; font-size:9px; }
+  .endurance-card button { grid-column:2; grid-row:3; margin:0; align-self:end; min-height:36px; font-size:10px; }
+}
+@media(max-height:500px) and (max-width:800px) {
+  .garage-panel[data-pane='career'][data-race-view='choices'],
+  .garage-panel[data-pane='career'][data-race-view='endurance'] { top:94px; bottom:10px; padding:8px; }
+  .garage-panel[data-race-view='choices'] .race-hub-heading .eyebrow,
+  .garage-panel[data-race-view='endurance'] .race-hub-heading .eyebrow { display:none; }
+  .garage-panel[data-race-view='choices'] .race-hub-heading .garage-title { font-size:27px; margin:0; }
+}
+@media(max-height:500px) {
+  #race-choices .division-card > p { display:none; }
+  .garage-panel[data-race-view='endurance'] .race-hub-heading .garage-title { font-size:26px; margin:0; }
+  .race-scroll-controls button { height:30px; padding:0; line-height:1; }
+  .endurance-toolbar .experience-field { display:grid; grid-template-columns:auto 100px; align-items:center; flex-basis:auto; gap:8px; }
+  .endurance-card { flex-basis:740px; grid-template-columns:150px 210px 180px 110px; grid-template-rows:14px minmax(0,1fr); gap:4px 20px; padding:8px 12px; }
+  .endurance-card h3 { font-size:26px; }
+  .endurance-card p { grid-column:2; grid-row:1 / 3; align-self:center; font-size:10px; }
+  .endurance-card > strong { grid-column:3; grid-row:1; }
+  .endurance-card small { grid-column:3; grid-row:2; }
+  .endurance-card button { grid-column:4; grid-row:1 / 3; align-self:center; }
+}
+@media(max-height:350px) {
+  .endurance-card { flex-basis:880px; grid-template-columns:190px 260px 200px 130px; gap:3px 16px; padding:6px 12px; }
+  .endurance-card h3 { font-size:24px; }
+}
+@media(prefers-reduced-motion:reduce) { #race-choices, .endurance-cards { scroll-behavior:auto; } }

@@ -10,7 +10,7 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
     const response = await route.fetch();
     const source = await response.text();
     await route.fulfill({ response, body: source.replace('startButton.disabled = false;',
-      'globalThis.__garageQA = { profile, renderer, garage, menu, get race() { return race; }, get graphicsQuality() { return graphicsQuality; }, get session() { return multiplayer.session; } }; startButton.disabled = false;') });
+      'globalThis.__garageQA = { profile, renderer, garage, menu, get race() { return race; }, get graphicsQuality() { return graphicsQuality; } }; startButton.disabled = false;') });
   });
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.stack));
@@ -39,14 +39,6 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
     assert.equal(await page.locator('.career-card:visible:disabled').count(), 10);
     await page.selectOption('#career-season', '1');
     await page.screenshot({ path: 'artifacts/update-career-desktop.png' });
-    await page.click('#multiplayer-open');
-    assert.ok(await inView('#invite-friend')); assert.ok(await inView('#join-friend'));
-    const mp = await page.locator('#multiplayer-screen').evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
-    assert.ok(mp.scroll <= mp.client + 1);
-    await page.screenshot({ path: 'artifacts/update-multiplayer-desktop.png' });
-    await page.click('#join-friend');
-    assert.ok(await inView('#join-room-form button'));
-    await page.click('#multiplayer-close');
     await page.click('#daily-open');
     assert.equal(await page.locator('#daily-reward-grid li').count(), 14);
     assert.equal(await page.locator('#daily-claim').textContent(), 'CLAIM 600 DC');
@@ -69,7 +61,7 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
     await page.click('#settings-open'); await page.check('[name="graphics-quality"][value="medium"]');
     assert.equal(await page.evaluate(() => __garageQA.renderer.shadowMap.enabled), true);
     await page.check('[name="graphics-quality"][value="high"]'); await page.keyboard.press('Escape');
-    report.push({ desktop: 'career width/level/season browsing, compact multiplayer, daily claim/reload, all presets and persisted graphics passed', careerWidth: career.width, multiplayer: mp });
+    report.push({ desktop: 'career width/level/season browsing, daily claim/reload, all presets and persisted graphics passed', careerWidth: career.width });
 
     // Fast-forward the saved start date to exercise genuine missed-day UI and unlocks.
     await page.evaluate(() => {
@@ -102,11 +94,6 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
       assert.ok(await inView('#career-level'), `career level clipped ${JSON.stringify(viewport)}`);
       assert.ok(await inView('#start-career'), `career start clipped ${JSON.stringify(viewport)}`);
       await page.screenshot({ path: `artifacts/update-career-${viewport.width}.png` });
-      await page.click('#multiplayer-open');
-      assert.ok(await inView('#invite-friend'), `invite clipped ${JSON.stringify(viewport)}`);
-      assert.ok(await inView('#join-friend'), `join clipped ${JSON.stringify(viewport)}`);
-      await page.screenshot({ path: `artifacts/update-multiplayer-${viewport.width}.png` });
-      await page.click('#multiplayer-close');
       await page.click('#daily-open');
       await page.locator('#daily-claim').scrollIntoViewIfNeeded();
       assert.ok(await inView('#daily-claim'));

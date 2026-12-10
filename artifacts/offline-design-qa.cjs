@@ -55,10 +55,7 @@ const assert = require('node:assert/strict');
     assert.ok(await page.locator('#pause-panel').isVisible());
     await page.tap('#exit-race');
     assert.ok(await page.locator('#garage').isVisible());
-    await page.tap('#multiplayer-open'); await page.tap('#join-friend');
-    await page.fill('#join-room-code', 'ab2cd');
-    assert.equal(await page.locator('#join-room-code').inputValue(), 'AB2CD');
-    checks.push({ check: 'production file boots, touch driving, manual up/down, telemetry spacing, pause/return, join input', telemetry });
+    checks.push({ check: 'production file boots, touch driving, manual up/down, telemetry spacing, pause/return', telemetry });
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, checks, errors }));
   } finally {

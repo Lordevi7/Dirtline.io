@@ -1,33 +1,34 @@
+﻿// Keep the existing key: this release never resets progress or charges old owners.
+import { platformModule } from './platform.js';
 export const SAVE_REVISION = 'fresh-20261207-reset';
 export const SAVE_KEY = `driftline.io.${SAVE_REVISION}.profile`;
 export const RESET_KEY = `driftline.io.${SAVE_REVISION}.reset`;
-const preferences = new Set(['dirtline.graphics.v1', 'dirtline.sound']);
-const progressKey = (key) => /^(?:dirtline|driftline)(?:[._-]|$)/i.test(key)
-  && !/^dirtline\.copy\./i.test(key) && !preferences.has(key);
-
-// One release migration. Newly earned progress survives every later reload.
-// Preserve graphics, sound, and other apps sharing the same browser origin.
-export function resetLegacyProgress({ local = globalThis.localStorage, session = globalThis.sessionStorage,
-  cookies = globalThis.document, pathname = globalThis.location?.pathname ?? '/' } = {}) {
-  let reset = true;
-  try { reset = local?.getItem(RESET_KEY) !== SAVE_REVISION; } catch { /* storage may be disabled */ }
-  if (!reset) return false;
-  for (const storage of [local, session]) {
-    try {
-      const keys = Array.from({ length: storage?.length ?? 0 }, (_, index) => storage.key(index));
-      for (const key of keys) if (progressKey(key)) storage.removeItem(key);
-    } catch { /* fresh in-memory defaults still work */ }
-  }
+export function clearGameData({ local = globalThis.localStorage } = {}) {
+  try { platformModule('data')?.removeItem?.('car_game_profile_v1'); } catch { /* local reset remains available */ }
   try {
-    const paths = new Set(['/', pathname]);
-    const segments = pathname.split('/');
-    while (segments.length > 1) { segments.pop(); paths.add(segments.join('/') || '/'); }
-    for (const cookie of (cookies?.cookie ?? '').split(';')) {
-      const name = cookie.split('=')[0].trim();
-      if (!progressKey(name)) continue;
-      for (const path of paths) cookies.cookie = `${name}=; Max-Age=0; Path=${path}; SameSite=Lax`;
+    const keys = Array.from({ length: local?.length ?? 0 }, (_, index) => local.key(index));
+    for (const key of keys) {
+      if (key === 'car_game_profile_v1' || /^(dirtline|driftline)[._-]/i.test(key) && !/^dirtline\.copy\./i.test(key)) local.removeItem(key);
     }
-  } catch { /* cookies are optional */ }
-  try { local?.setItem(RESET_KEY, SAVE_REVISION); } catch { /* do not prevent boot */ }
-  return true;
+    return true;
+  } catch { return false; }
+}
+// Historical export retained for launchers. Adopt an older profile only when no
+// current save exists. Never delete source data, cookies or preferences.
+export function resetLegacyProgress({ local = globalThis.localStorage } = {}) {
+  try {
+    if (local?.getItem(SAVE_KEY) != null) return false;
+    const keys = Array.from({ length: local?.length ?? 0 }, (_, i) => local.key(i));
+    const candidates = keys.filter(key => /^(dirtline|driftline)[._-]/i.test(key)
+      && !/^dirtline\.copy\./i.test(key) && /profile/i.test(key)).reverse();
+    for (const key of candidates) {
+      try {
+        const text = local.getItem(key), raw = JSON.parse(text);
+        if (raw && typeof raw === 'object' && (raw.owned || raw.records || Number.isFinite(raw.credits))) {
+          local.setItem(SAVE_KEY, text); return true;
+        }
+      } catch { /* Try the next intact profile. */ }
+    }
+  } catch { /* Session-only play remains available. */ }
+  return false;
 }

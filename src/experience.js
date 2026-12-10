@@ -5,7 +5,7 @@ export const LIGHTING_THEMES = [
   { id: 'sunset', name: 'Sunset amber', key: '#ffd0a0', fill: '#ff8052', accent: '#ffba5d' },
   { id: 'neon', name: 'Night violet', key: '#e9d6ff', fill: '#985cff', accent: '#bc80ff' },
 ];
-export const GARAGE_BANNERS = [{id:'factory',name:'Factory wall'}, {id:'team',name:'Your team banner'}, {id:'checker',name:'Checkered race banner'}, {id:'champion',name:'Champion banner (earn a trophy)'}];
+export const GARAGE_BANNERS = [{id:'factory',name:'Factory wall'}, {id:'checker',name:'Checkered race banner'}, {id:'champion',name:'Champion banner (earn a trophy)'}];
 export const GARAGE_DECOR = [{id:'none',name:'Workshop essentials'}, {id:'race-day',name:'Race day / flags and tyre stacks'}, {id:'lounge',name:'Drivers lounge / seats and greenery'}];
 export const DEFAULT_GARAGE_STYLE = Object.freeze({ lighting:'workshop', brightness:100, banner:'factory', decor:'none', trophies:true });
 export function normalizeGarageStyle(raw) {

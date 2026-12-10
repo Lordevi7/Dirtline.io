@@ -3,6 +3,7 @@ import { EVENTS, formatCredits, ownsTyre, TYRE_COMPOUNDS } from './profile.js';
 import { DEFAULT_GARAGE_STYLE, GARAGE_BANNERS, GARAGE_DECOR, garageAwards, LIGHTING_THEMES } from './experience.js';
 import { element, formatTime } from './hud.js';
 import { COURSES } from './courses.js';
+import { setCircuitPhoto } from './race-photos.js';
 export function createExperienceDesk(actions){
   const garage=element('garage-style-dialog'),status=element('garage-style-status');let profile;
   for(const node of document.querySelectorAll('[data-open-workshop]'))node.addEventListener('click',()=>garage.showModal());
@@ -23,6 +24,7 @@ export function createExperienceDesk(actions){
     const detail=document.createElement('p');detail.textContent=event.detail;
     const spec=document.createElement('strong');spec.textContent=event.laps+' LAPS / '+Math.round(event.wearPerLap*100)+'% BASE WEAR PER LAP';
     const course=document.createElement('span');course.className='endurance-course';course.textContent=COURSES[event.course].name.toUpperCase();
+    setCircuitPhoto(card, COURSES[event.course].seed);
     const meta=document.createElement('small');
     const purse=document.createElement('span');purse.textContent='FINISH PURSE '+formatCredits(event.purse)+' + POSITION BONUS';
     const record=document.createElement('span');meta.append(purse,record);

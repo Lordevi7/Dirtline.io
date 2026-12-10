@@ -85,7 +85,7 @@ export function createRaceEffects() {
   function emit(car, dt) {
     const emitter = emitters[car.index];
     const speed = Math.abs(car.speed);
-    if (speed < 3) {
+    if (speed < 3 && !car.burningOut) {
       emitter.wheels = null;
       return false;
     }
@@ -102,7 +102,7 @@ export function createRaceEffects() {
       const side = x * car.tune.width;
       return { x: car.x - fx * z - fz * side, y: car.wheels[index], z: car.z - fz * z + fx * side, side };
     });
-    const tyreSources = [2, 3, 0, 1].filter((wheel) => SURFACES[car.tyreSurface[wheel]].spray > 0 || car.tyreSlip[wheel] > 0.21);
+    const tyreSources = car.burningOut ? [2,3] : [2, 3, 0, 1].filter((wheel) => SURFACES[car.tyreSurface[wheel]].spray > 0 || car.tyreSlip[wheel] > 0.21);
     if (!tyreSources.length) return false;
     emitter.amount += dt * clamp(speed * surfaceSpray * 1.17 + (skidding ? 15 + scrub * 9 : 0), 4, 66);
     while (emitter.amount >= 1) {
@@ -155,7 +155,7 @@ export function createRaceEffects() {
     },
     step(race, dt) {
       const focus = race.multiplayer && (race.player.finished || race.player.disconnected)
-        ? race.cars.find((car) => !car.finished && !car.disconnected) ?? race.player : race.player;
+        ? race.cars.find(car => !car.finished && !car.disconnected) ?? race.player : race.player;
       let drawnMark = false;
       for (const car of race.cars) {
         if (car.finished || car.disconnected || (car.x - focus.x) ** 2 + (car.z - focus.z) ** 2 > 155 ** 2) continue;

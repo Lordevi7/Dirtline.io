@@ -13,28 +13,30 @@ export function createGarageStyling(scene) {
     const style=profile.garageStyle,theme=LIGHTING_THEMES.find(t=>t.id===style.lighting),awards=garageAwards(profile,EVENTS);
     for(const item of lights){item.object.intensity=item.intensity*style.brightness/100;item.object.color.copy(style.lighting==='workshop'?item.color:new THREE.Color(item.object.isDirectionalLight&&item.object.shadow?theme.key:theme.fill));}
     for(const item of accents)item.color.copy(style.lighting==='workshop'?accentDefaults.get(item):new THREE.Color(theme.accent));
-    const next=[style.banner,style.decor,style.trophies,profile.team.name,profile.palette,JSON.stringify(awards)].join('/');if(next===key)return;key=next;clear(root);root.userData.awards=awards.map(a=>a.id);root.userData.style={...style};
+    const next=[style.banner,style.decor,style.trophies,profile.palette,JSON.stringify(awards)].join('/');if(next===key)return;key=next;clear(root);root.userData.awards=awards.map(a=>a.id);root.userData.style={...style};
     const charcoal=material('#1b272b'),steel=material('#626e72',.6),accent=material(PALETTES[profile.palette].accent);
+    const factorySign=scene.getObjectByName('Garage wall lettering');
+    if(factorySign)factorySign.visible=style.banner==='factory';
     if(style.banner!=='factory'){
       const type=style.banner==='champion'&&!awards.length?'factory':style.banner;
       const banner=new THREE.Mesh(new THREE.PlaneGeometry(7.3,1.62),placard(1536,320,(ctx,w,h)=>{
         ctx.fillStyle='#11251e';ctx.fillRect(0,0,w,h);ctx.fillStyle=PALETTES[profile.palette].accent;ctx.fillRect(0,h-15,w,15);
         if(type==='checker')for(let row=0;row<4;row++)for(let col=0;col<5;col++){ctx.fillStyle=(row+col)%2?'#18271f':'#e9eee3';ctx.fillRect(col*40,row*40,40,40);ctx.fillRect(w-200+col*40,row*40,40,40);}
-        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f4f6e8';ctx.font='italic 900 92px Arial';ctx.fillText(type==='team'?profile.team.name.toUpperCase():type==='champion'?'CHAMPION GARAGE':'DIRTLINE RACING',w/2,h*.46,w*.83);
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f4f6e8';ctx.font='italic 900 92px Arial';ctx.fillText(type==='champion'?'CHAMPION GARAGE':'DIRTLINE RACING',w/2,h*.46,w*.83);
         ctx.font='bold 24px Arial';ctx.fillStyle=PALETTES[profile.palette].accent;ctx.fillText(type==='champion'?awards.length+' '+(awards.length===1?'TROPHY':'TROPHIES')+' / EARNED ON TRACK':'YOUR WORKSHOP / YOUR GRID',w/2,h*.77);
-      },true));banner.rotation.y=Math.PI;banner.position.set(1.05,3.10,5.08);root.add(banner);
+      },true));banner.rotation.y=Math.PI;banner.position.set(1.05,3.15,5.08);root.add(banner);
     }
-    if(style.trophies){
+    if(style.trophies&&awards.length){
       const visible=awards.slice(-9),rows=Math.max(1,Math.ceil(visible.length/3));
-      for(let row=0;row<rows;row++)box(root,charcoal,2.8,.10,.65,-4.55,1.22+row*.8,4.75);
+      for(let row=0;row<rows;row++)box(root,charcoal,2.8,.08,.45,8.9,1.22+row*.8,5.06);
       visible.forEach((award,index)=>{
-        const x=-4.55+((index%3)-(Math.min(3,visible.length)-1)/2)*.8,y=1.31+Math.floor(index/3)*.8,z=4.65,gold=material(award.color,.75);
+        const x=8.9+((index%3)-(Math.min(3,visible.length)-1)/2)*.8,y=1.31+Math.floor(index/3)*.8,z=4.96,gold=material(award.color,.75);
         box(root,charcoal,.36,.08,.29,x,y,z);box(root,gold,.12,.20,.12,x,y+.14,z);
         const cup=new THREE.Mesh(new THREE.CylinderGeometry(.20,.095,.23,16,1,true),gold);cup.position.set(x,y+.34,z);root.add(cup);
         for(const side of [-1,1]){const handle=new THREE.Mesh(new THREE.TorusGeometry(.10,.018,6,16,Math.PI*1.5),gold);handle.position.set(x+side*.18,y+.33,z);handle.rotation.z=side*Math.PI/2;root.add(handle);}
-        const label=new THREE.Mesh(new THREE.PlaneGeometry(.65,.17),placard(320,80,(ctx,w,h)=>{ctx.fillStyle='#14201c';ctx.fillRect(0,0,w,h);ctx.fillStyle=award.color;ctx.font='bold 24px Arial';ctx.textAlign='center';ctx.fillText(award.name,w/2,48);},true));label.position.set(x,y-.05,4.39);label.rotation.y=Math.PI;root.add(label);
+        const label=new THREE.Mesh(new THREE.PlaneGeometry(.65,.17),placard(320,80,(ctx,w,h)=>{ctx.fillStyle='#14201c';ctx.fillRect(0,0,w,h);ctx.fillStyle=award.color;ctx.font='bold 24px Arial';ctx.textAlign='center';ctx.fillText(award.name,w/2,48);},true));label.position.set(x,y-.05,4.70);label.rotation.y=Math.PI;root.add(label);
       });
-      if(!visible.length){const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.55),placard(640,136,(ctx,w,h)=>{ctx.fillStyle='#18251e';ctx.fillRect(0,0,w,h);ctx.fillStyle='#c5d5b8';ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillText('YOUR TROPHIES BELONG HERE',w/2,57);ctx.font='20px Arial';ctx.fillText('Clear a Career season or win an Enduro',w/2,98);},true));sign.position.set(-4.55,1.72,4.85);sign.rotation.y=Math.PI;root.add(sign);}
+
     }
     if(style.decor==='race-day'){
       const rubber=material('#172024');for(const x of [4.8,5.65])for(let i=0;i<3;i++){const tyre=new THREE.Mesh(new THREE.TorusGeometry(.32,.12,8,20),rubber);tyre.rotation.x=Math.PI/2;tyre.position.set(x,.13+i*.25,3.35);root.add(tyre);}

@@ -27,21 +27,6 @@
 .career-launch .career-reset { grid-column: 1 / -1; margin: 0; min-height: 28px; }
 .race-event { max-width: 220px; font-size: 11px; }.race-event-level { display: block; color: var(--accent); font: italic 800 24px/1 var(--display); margin-bottom: 6px; }
 
-/* Compact private room controls stay above the fold. */
-.multiplayer-screen { padding: 18px; }.multiplayer-shell { width: min(100%, 700px); }.multiplayer-heading { margin-bottom: 15px; }
-.multiplayer-heading h1 { font-size: 32px; }.multiplayer-heading .brand-mark { font-size: 30px; }.multiplayer-card { padding: 23px; }
-.multiplayer-card h2 { font-size: 32px; margin: 7px 0 14px; }#multiplayer-home { padding: 24px; }
-.mp-intro h2 { margin: 0 0 8px; font-size: 34px; }.mp-intro p { color: #afc0a5; font-size: 13px; line-height: 1.4; }
-.mp-entry-actions { margin: 20px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }.mp-entry { padding: 18px; min-height: 119px; }
-.mp-entry strong { margin: 10px 0 8px; font-size: 26px; }.mp-entry small { font-size: 12px; line-height: 1.4; }
-.mp-spec-strip { padding: 14px 0; border-bottom: 0; gap: 14px; }.mp-spec-strip strong { font-size: 28px; }.mp-spec-strip span { font-size: 8px; }
-.mp-footnote { margin: 12px 0 0; font-size: 10px; }.room-code-row { margin: 10px 0; padding: 15px 18px; }.room-code-row > strong { font-size: 53px; }
-.mp-roster-head { margin: 18px 0 8px; }.mp-roster { gap: 6px; max-height: 220px; }.mp-roster li { padding: 8px 10px; min-height: 35px; font-size: 12px; }
-.mp-roster li > b { font-size: 18px; }.mp-instructions { margin-top: 10px; font-size: 12px; line-height: 1.5; }.mp-status { min-height: 18px; margin: 12px 0; }
-.room-join-row input { min-height: 82px; }.mp-map-card { max-height: calc(100dvh - 110px); overflow-y: auto; }
-.mp-courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }.mp-course { min-height: 95px; padding: 13px; }
-.mp-course strong { font-size: 25px; }.mp-votes { margin-top: 9px; }
-
 /* Native dialogs provide focus trapping, focus restoration, and Escape handling. */
 .daily-open { position: relative; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 5px; background: #17211fe3; color: var(--white); font: 700 9px var(--body); letter-spacing: .05em; white-space: nowrap; }
 .daily-open svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }.daily-open[data-available='true'] { border-color: #dcfb6570; color: var(--accent); }
@@ -94,13 +79,10 @@
 @media (max-width: 520px) {
   .race-event { max-width: 145px; font-size: 9px; }.race-event-level { font-size: 21px; }
   .header-options { gap: 5px; }.garage-wallet { min-width: 77px; padding-inline: 7px; }.garage-wallet strong { font-size: 22px; }.header-options .icon-button, .daily-open { width: 32px; height: 35px; min-height: 35px; padding: 7px; }.brand { gap: 6px; }.brand-mark { width: 24px; }.brand strong { font-size: 24px; }
-  .multiplayer-screen { padding: 14px 12px; }.multiplayer-heading { margin-bottom: 12px; }.multiplayer-heading h1 { font-size: 29px; }.multiplayer-heading .eyebrow { font-size: 7px; }.multiplayer-close { width: 36px; height: 36px; }
-  #multiplayer-home, .multiplayer-card { padding: 19px 16px; }.mp-intro h2 { font-size: 30px; }.mp-entry-actions { grid-template-columns: 1fr; margin: 17px 0; gap: 9px; }.mp-entry { padding: 14px; min-height: 100px; }.mp-entry strong { font-size: 27px; margin: 7px 0; }.mp-entry-number { font-size: 9px; }.mp-entry small { font-size: 12px; }.mp-spec-strip { padding: 13px 0 0; }.mp-spec-strip > div { display: block; }.mp-spec-strip span { font-size: 8px; margin-top: 4px; }.mp-footnote { font-size: 9px; }.mp-roster li { gap: 6px; font-size: 11px; padding: 7px; }.room-code-row { padding: 13px 11px; }.room-code-row > strong { font-size: 43px; }.room-code-row .action { flex-basis: 73px; min-width: 65px; }.room-join-row { gap: 10px; }.room-join-row input { min-height: 76px; }.mp-courses { grid-template-columns: 1fr; }.mp-course { min-height: 90px; }.mp-map-card { max-height: calc(100dvh - 105px); }
   .garage-dialog { padding: 20px 16px; max-height: 95dvh; }.garage-dialog-heading { margin-bottom: 13px; }.garage-dialog-heading h2 { font-size: 29px; }.garage-dialog-heading .eyebrow { font-size: 8px; }.daily-rules { font-size: 12px; }.daily-cycle > span { font-size: 8px; }.daily-cycle strong { font-size: 10px; }.daily-reward-grid { gap: 6px; }.daily-reward-grid li { min-height: 117px; padding: 9px 3px; gap: 8px; }.daily-reward-grid strong { font-size: 11px; }.daily-reward-grid small { font-size: 7px; }.reward-day { font-size: 9px; }.reward-credits { font-size: 29px; }.reward-paint { width: 27px; height: 27px; }.reward-tyre { width: 29px; height: 29px; border-width: 7px; }.daily-claim-row { grid-template-columns: 1fr; gap: 7px; }.daily-claim-row .action { min-height: 44px; font-size: 20px; }.daily-repeat { margin: 12px 0; font-size: 10px; }
 }
 @media (max-height: 620px) and (min-width: 701px) {
   .career-topline .garage-title { font-size: 32px; }.career-level-badge strong { font-size: 27px; }#career-pane > .garage-intro { display: none; }.career-topline { margin-bottom: 9px; }.career-launch { padding-top: 7px; margin-top: 7px; gap: 5px 9px; }.career-launch .action { min-height: 37px; padding: 7px 10px; font-size: 20px; }.career-launch #start-weekend { min-height: 37px; font-size: 18px; }.career-launch .career-reset { min-height: 20px; font: 600 8px var(--body); }.career-card { min-height: 85px; }
-  .multiplayer-heading { margin-bottom: 10px; }.multiplayer-shell { width: min(100%, 680px); }#multiplayer-home { padding: 18px; }.mp-entry-actions { margin-block: 14px; }.mp-entry { min-height: 100px; padding: 13px; }.mp-spec-strip { padding-block: 10px; }.mp-roster { max-height: 150px; }.multiplayer-card { padding: 18px; }.multiplayer-card h2 { font-size: 28px; margin-bottom: 10px; }.room-code-row { padding: 11px 15px; }.room-code-row > strong { font-size: 45px; }
 }
 .tyre-purchase { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .tyre-purchase > span { color: #aab8a5; font-size: 11px; }

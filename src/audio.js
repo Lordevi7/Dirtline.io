@@ -26,6 +26,7 @@ const VOICES = {
 const set = (param, value, time, smoothing = 0.055) => param.setTargetAtTime(Math.max(0, value), time, smoothing);
 
 export function createAudio() {
+  let adMuted = false;
   let context;
   let master;
   let noiseBuffer;
@@ -80,7 +81,7 @@ export function createAudio() {
   function initialize() {
     context = new AudioContext();
     master = context.createGain();
-    master.gain.value = muted ? 0 : 0.62;
+    master.gain.value = muted || adMuted ? 0 : 0.62;
     master.connect(context.destination);
 
     noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
@@ -279,7 +280,7 @@ export function createAudio() {
     if (rotary && Math.random() < 0.55) toneBurst(time, 460, 180, 0.07, 0.035, 'sawtooth');
   }
 
-  function voice(engineType, rev, pedal, pressure, limiter, speed, shiftTime = 0, gear = 1, boosting = false, turboOn = false) {
+  function voice(engineType, rev, pedal, pressure, limiter, speed, shiftTime = 0, gear = 1, boosting = false, turboOn = false, bodyId = 'stock') {
     const now = context.currentTime;
     const id = engineType.id;
     const data = VOICES[id];
@@ -304,6 +305,7 @@ export function createAudio() {
     const bodyLevel = electric
       ? data.body * (0.22 + rev * 0.52 + load * 0.35)
       : data.body * (0.38 + rev * 0.48 + load * 0.52) * shiftCut;
+    const exhaustTone=bodyId==='fastback'?.76:bodyId==='coupe'?1.25:bodyId==='ravager'?.93:1;
     const exhaustLevel = electric ? 0 : data.exhaust * 1.48 * (0.18 + rev * 0.24 + load * 0.76) * shiftCut;
     const inductionLevel = electric ? 0 : data.induction * load ** 1.45 * (0.35 + rev * 0.65) + (boosting ? 0.018 : 0);
     const idleRev = (engineType.idle ?? 0) / Math.max(engineType.redline, 1);
@@ -323,7 +325,7 @@ export function createAudio() {
     subGain.gain.setTargetAtTime(data.sub * (electric ? 0.35 + rev * 0.5 + load * 0.3 : 0.32 + rev * 0.43 + load * 0.26), now, 0.09);
 
     exhaustHigh.frequency.setTargetAtTime(72 + rev * 90, now, 0.08);
-    exhaustLow.frequency.setTargetAtTime(data.brightness * (0.85 + load * 0.48), now, 0.08);
+    exhaustLow.frequency.setTargetAtTime(data.brightness * exhaustTone * (0.85 + load * 0.48), now, 0.08);
     exhaustGain.gain.setTargetAtTime(exhaustLevel, now, 0.07);
     inductionHigh.frequency.setTargetAtTime(450 + rev * 950 + load * 700, now, 0.08);
     inductionLow.frequency.setTargetAtTime(2700 + rev * 2600 + load * 1500, now, 0.08);
@@ -396,10 +398,11 @@ export function createAudio() {
   return {
     enable,
     get muted() { return muted; },
+    setAdMuted(value) { adMuted = Boolean(value); if (context) master.gain.setValueAtTime(muted || adMuted ? 0 : 0.62, context.currentTime); },
     toggle() {
       muted = !muted;
       enable();
-      if (context) master.gain.setTargetAtTime(muted ? 0 : 0.62, context.currentTime, 0.06);
+      if (context) master.gain.setTargetAtTime(muted || adMuted ? 0 : 0.62, context.currentTime, 0.06);
       try { localStorage.setItem('dirtline.sound', muted ? 'off' : 'on'); } catch { /* Optional setting. */ }
     },
     preview(engineType) {
@@ -465,8 +468,8 @@ export function createAudio() {
       const engineType = car.tune.powertrain;
       const power = car.power;
       const rev = clamp(power.rpm / engineType.redline, 0, 1);
-      voice(engineType, rev, power.throttle, power.pressure, power.limiter, speed, power.shiftTime,
-        power.gear, car.boosting, car.turboOn);
+      voice(engineType, rev, power.throttle, power.pressure, power.limiter, speed, car.tune.body === 'coupe' && car.ability?.active > 0 ? 0 : power.shiftTime,
+        power.gear, car.boosting, car.turboOn, car.tune.body);
       observe(engineType, rev, power.throttle, power.pressure, power.limiter, speed, power.gear);
       const grit = clamp(1 - car.grip, 0, 1) * clamp(speed / 26, 0, 1) * 0.29
         + (car.drifting ? 0.093 : 0) + car.impact * 0.28;

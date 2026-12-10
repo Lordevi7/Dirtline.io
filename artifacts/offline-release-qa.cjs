@@ -8,12 +8,18 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
   const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, offline: true });
   const page = await context.newPage();
-  const errors = [];
+  const errors = [], networkRequests = [];
+  context.on('request', request => {
+    if (/^https?:/.test(request.url())) networkRequests.push(request.url());
+  });
+  page.on('websocket', socket => networkRequests.push(socket.url()));
   page.on('pageerror', (error) => errors.push(error.message));
-  const ready = () => page.waitForFunction(() => !document.querySelector('#start-race')?.disabled && !document.querySelector('#startup-error')?.textContent, null, { timeout: 30000 });
+  const ready = () => page.waitForSelector('#start-race:enabled', { state: 'attached' });
   try {
-    await page.goto(pathToFileURL(path.resolve('index.html')).href); await ready();
-    assert.ok(page.url().endsWith('/dist/index.html'));
+    await page.goto(pathToFileURL(path.resolve('index.html')).href);
+    await page.waitForURL('**/dist/index.html'); await ready();
+    const sections = await page.locator('.garage-nav button').evaluateAll(buttons => buttons.map(button => button.dataset.garage));
+    assert.deepEqual(sections, ['quick', 'career', 'upgrades', 'engines']);
     await page.click('#daily-open'); await page.click('#daily-claim');
     assert.equal(await page.locator('#wallet').textContent(), '600 DC');
     await page.keyboard.press('Escape'); await page.reload(); await ready();
@@ -29,25 +35,20 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
     await page.click('#start-career'); await page.waitForFunction(() => !document.querySelector('#race-hud').hidden);
     assert.equal(await page.locator('.race-event-level').textContent(), 'LEVEL 01 / 60');
     await page.keyboard.press('Escape'); await page.click('#exit-race');
-    await page.click('#multiplayer-open');
-    assert.ok(await page.locator('#invite-friend').isVisible()); assert.ok(await page.locator('#join-friend').isVisible());
-    await page.click('#multiplayer-close');
     for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport); await page.click('[data-garage="career"]');
       await page.click('#choose-stock');
-      const level = await page.locator('#career-level').boundingBox(), start = await page.locator('#start-career').boundingBox();
-      assert.ok(level.y >= 0 && level.y + level.height <= viewport.height);
+      const chapter = await page.locator('#career-chapters').boundingBox();
+      assert.ok(chapter.y >= 0 && chapter.y + chapter.height <= viewport.height);
+      assert.equal(await page.locator('[data-career-node]').count(), 16);
+      await page.locator('#start-career').scrollIntoViewIfNeeded();
+      const start = await page.locator('#start-career').boundingBox();
       assert.ok(start.y >= 0 && start.y + start.height <= viewport.height);
       await page.screenshot({ path: `artifacts/release-career-${viewport.width}.png` });
-      await page.click('#multiplayer-open');
-      for (const id of ['invite-friend', 'join-friend']) {
-        const bounds = await page.locator(`#${id}`).boundingBox();
-        assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height);
-      }
-      await page.click('#multiplayer-close');
     }
     assert.deepEqual(errors, []);
-    const report = { passed: true, offline: true, rootLauncher: true, savedDailyClaim: true, savedGraphics: true, careerRaceLevelHUD: true, compactMultiplayer: true, mobileLayouts: true, errors };
+    assert.deepEqual(networkRequests, [], 'The offline game attempted a network connection');
+    const report = { passed: true, offline: true, rootLauncher: true, savedDailyClaim: true, savedGraphics: true, careerRaceLevelHUD: true, networkRequests, mobileLayouts: true, errors };
     fs.writeFileSync('artifacts/offline-release-report.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
   } finally { await browser.close(); }

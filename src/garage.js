@@ -3,9 +3,14 @@ import { DECALS, DEFAULT_LIVERY, NUMBER_STYLES, STRIPES, WHEEL_COLORS } from './
 import { ENGINES, peakHorsepower } from './engines.js';
 import { element, formatGoal, formatTime } from './hud.js';
 import { partSprite } from './part-sprites.js';
+import { tyreSprite } from './tyre-sprites.js';
+import { bodyLoadout } from './body-career.js';
+import { createCareerMap } from './career-map.js';
+import { setCircuitPhoto } from './race-photos.js';
+import { CAREER_BRANCHES, branchContractLabel, branchPotential, branchPurse, branchState, branchTargetTime, careerBranch, routeId } from './career-branches.js';
 import { bodyAero, bodySpec } from './bodies.js';
 import { PURIST_LEAGUE, PURIST_PARTS, puristEligibility } from './purist.js';
-import { canUsePalette, canUseTyre, careerUnlocked, CURRENCY, EVENTS, formatCredits, KMPH, ownsTyre, PALETTES, PARTS, starCount, STARS, timeGoal, TYRE_COMPOUNDS, vehicleTune } from './profile.js';
+import { canUsePalette, canUseTyre, careerUnlocked, CURRENCY, EVENTS, formatCredits, KMPH, ownsTyre, PALETTES, PARTS, starCount, timeGoal, TYRE_COMPOUNDS, vehicleTune } from './profile.js';
 
 const twoDigits = (number) => String(number).padStart(2, '0');
 const TOUR_NAMES = ['You', 'M. Cruz', 'J. Vale', 'R. Keane', 'T. Wynn', 'S. Rook'];
@@ -90,12 +95,70 @@ function makeEngines(selectEngine) {
         const fitted = profile.engineType === id;
         const owned = profile.ownedEngines.includes(id);
         button.setAttribute('aria-pressed', String(fitted));
+        button.dataset.owned = String(owned);
         button.disabled = false;
         button.querySelector('.engine-card-art small').textContent = fitted ? 'FITTED'
           : owned ? 'FIT' : profile.credits >= engine.price ? `BUY · ${formatCredits(engine.price)}`
             : `NEED ${formatCredits(engine.price - profile.credits)} MORE`;
         button.setAttribute('aria-label', fitted ? `${engine.name} engine is fitted`
           : owned ? `Fit ${engine.name} engine` : `Buy ${engine.name} engine for ${formatCredits(engine.price)}; ${formatCredits(profile.credits)} available`);
+      },
+    };
+  });
+}
+
+const TYRE_DETAILS = {
+  soft: 'Fast warm laps, with quicker wear.',
+  medium: 'Balanced grip for everyday racing.',
+  hard: 'Lower grip, built for longer runs.',
+  wet: 'Extra control on rain-soaked roads.',
+  rally: 'All-weather tread for mixed surfaces.',
+  endurance: 'Long life for extended race stints.',
+};
+
+const TYRE_ACCENTS = {
+  soft: '#ff8b77', medium: '#d9f65e', hard: '#9fe0a4',
+  wet: '#70d9ff', rally: '#ffb45a', endurance: '#c7a6ff',
+};
+
+function makeTyres(onTyre) {
+  return Object.entries(TYRE_COMPOUNDS).map(([id, compound]) => {
+    const card = document.createElement('article');
+    card.className = 'tyre-card';
+    card.dataset.compound = id;
+    card.style.setProperty('--tyre-accent', TYRE_ACCENTS[id]);
+    card.innerHTML = `<div class="tyre-card-art"><canvas width="128" height="96" aria-hidden="true"></canvas></div>
+      <div class="tyre-card-heading"><h4>${compound.name}</h4><span></span></div>
+      <p>${TYRE_DETAILS[id]}</p>
+      <div class="tyre-card-specs" aria-label="Performance compared with Medium tyres">
+        <div><span>DRY</span><b>${Math.round(compound.dryGrip * 100)}%</b></div>
+        <div><span>WET</span><b>${Math.round(compound.wetGrip * 100)}%</b></div>
+        <div><span>LIFE</span><b>${Math.round(100 / compound.wearRate)}%</b></div>
+      </div>
+      <button type="button"></button>`;
+    const canvas = card.querySelector('canvas');
+    const status = card.querySelector('.tyre-card-heading span');
+    const action = card.querySelector('button');
+    tyreSprite(canvas, id, card);
+    action.addEventListener('click', () => onTyre(id));
+    element('tyre-shop-list').append(card);
+    return {
+      update(profile) {
+        const unlocked = canUseTyre(profile, id);
+        const owned = ownsTyre(profile, id);
+        const fitted = profile.tyre === id;
+        card.dataset.fitted = String(fitted);
+        card.dataset.locked = String(!unlocked);
+        status.textContent = fitted ? 'FITTED' : !unlocked ? 'LOCKED' : owned ? 'OWNED' : 'SHOP';
+        action.disabled = fitted || !unlocked || (!owned && profile.credits < compound.price);
+        action.textContent = fitted ? 'FITTED' : !unlocked ? `DAY ${compound.rewardDay} REWARD`
+          : owned ? 'FIT FREE' : profile.credits < compound.price
+            ? `NEED ${formatCredits(compound.price - profile.credits)}` : `BUY · ${formatCredits(compound.price)}`;
+        action.setAttribute('aria-label', fitted ? `${compound.name} tyres fitted`
+          : !unlocked ? `${compound.name} tyres unlock on Daily Rewards day ${compound.rewardDay}`
+            : owned ? `Fit ${compound.name} tyres for free`
+              : `Buy and fit ${compound.name} tyres for ${formatCredits(compound.price)}`);
+        card.setAttribute('aria-label', `${compound.name} tyres. Dry grip ${Math.round(compound.dryGrip * 100)} percent, wet grip ${Math.round(compound.wetGrip * 100)} percent, life ${Math.round(100 / compound.wearRate)} percent of medium.`);
       },
     };
   });
@@ -108,13 +171,11 @@ export function createGarageMenu(tracks, actions) {
   const purchaseTemplate = element('engine-purchase-template');
   const wallet = element('wallet');
   const numberField = element('car-number');
-  const tyreSelect = element('tyre-compound');
-  const tyreBuy = element('buy-tyres');
-  const tyreStatus = element('tyre-price');
+  const tyres = makeTyres(actions.tyre);
   const notice = element('tune-notice');
   const careerButton = element('start-career');
   const weekendButton = element('start-weekend');
-  const resetCareerButton = element('reset-career');
+  const resetGameButton = element('reset-game');
   const parts = makeParts(actions.part);
   const fittedSprite = engineSprite(element('garage-engine-sprite'), { hover: true });
   let profile;
@@ -130,6 +191,7 @@ export function createGarageMenu(tracks, actions) {
   element('livery-color').addEventListener('change', event => actions.livery({ stripeColor: event.target.value }));
   element('livery-reset').addEventListener('click', () => actions.livery({ ...DEFAULT_LIVERY }));
   let selected = 0;
+  let selectedBranch = null;
   let accessible = 0;
   let purchasePanel = null;
   let pendingEngine = null;
@@ -137,9 +199,7 @@ export function createGarageMenu(tracks, actions) {
   const choices = element('race-choices');
   const backToChoices = element('back-race-choices');
   const careerDetails = element('career-details');
-  const compactCareer = window.matchMedia('(max-width: 700px)');
-  careerDetails.open = !compactCareer.matches;
-  compactCareer.addEventListener('change', ({ matches }) => { careerDetails.open = !matches; });
+  careerDetails.open = true;
   const divisionButtons = [...document.querySelectorAll('[data-division]')];
   let division = null;
 
@@ -150,21 +210,43 @@ export function createGarageMenu(tracks, actions) {
     element('stock-division').hidden = name !== 'stock';
     element('purist-division').hidden = name !== 'purist';
     element('endurance-division').hidden = name !== 'endurance';
+    for(const screen of document.querySelectorAll('[data-competitive-division]'))screen.hidden=screen.dataset.competitiveDivision!==name;
     element('league-scroll-controls').hidden = Boolean(name);
     backToChoices.hidden = !name;
-    element('race-hub-title').textContent = name === 'stock' ? 'CAREER' : name === 'endurance' ? 'ENDURANCE MASTERS' : name ? 'RACE' : 'CHOOSE YOUR RACE';
+    const selectedButton = divisionButtons.find(button => button.dataset.division === name);
+    const title = element('race-hub-title');
+    title.textContent = selectedButton?.querySelector('.division-name strong').firstChild.textContent.trim().toUpperCase() ?? 'CHOOSE YOUR RACE';
     element('stock-level-badge').hidden = name !== 'stock';
     for (const button of divisionButtons) button.setAttribute('aria-expanded', String(button.dataset.division === name));
     panel.scrollTop = 0;
+    if (name === 'stock') requestAnimationFrame(() => careerMap.reveal());
     if (focus && name) {
-      const title = element(name === 'purist' ? 'purist-title' : 'race-hub-title');
       title.tabIndex = -1; title.focus({ preventScroll: true });
     }
   }
-  for (const button of divisionButtons) button.addEventListener('click', () => chooseDivision(button.dataset.division, true));
-  for (const rail of [choices, element('endurance-cards'), element('career-events')]) {
+  for (const button of divisionButtons) {
+    const label = button.querySelector('.division-name');
+    label.id = 'division-label-' + button.dataset.division;
+    button.setAttribute('aria-labelledby', label.id);
+    if (button.dataset.division === 'purist') button.setAttribute('aria-describedby', 'purist-card-status');
+    button.addEventListener('click', () => chooseDivision(button.dataset.division, true));
+  }
+  for (const rail of [choices, element('endurance-cards')]) {
     const controls = [...document.querySelectorAll(`[data-scroll-rail="${rail.id}"]`)];
     function updateArrows() {
+      if (rail === choices && rail.clientWidth) {
+        const bounds = rail.getBoundingClientRect();
+        const cards = [...rail.children];
+        const visible = cards.filter(card => {
+          const rect = card.getBoundingClientRect();
+          const center = (rect.left + rect.right) / 2;
+          return center >= bounds.left && center <= bounds.right;
+        });
+        if (visible.length) {
+          const first = cards.indexOf(visible[0]) + 1, last = cards.indexOf(visible.at(-1)) + 1;
+          element('league-range').textContent = `${first === last ? first : first + '–' + last} of ${cards.length} events`;
+        }
+      }
       for (const button of controls) button.disabled = Number(button.dataset.scrollDirection) < 0
         ? rail.scrollLeft <= 1 : rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
     }
@@ -199,6 +281,7 @@ export function createGarageMenu(tracks, actions) {
   for (const button of document.querySelectorAll('[data-open-upgrades]')) button.addEventListener('click', () => show('upgrades'));
   element('start-purist').addEventListener('click', actions.startPurist);
   element('purist-course').textContent = tracks[PURIST_LEAGUE.course].course.name;
+  setCircuitPhoto(element('purist-course').closest('.purist-event-strip'), tracks[PURIST_LEAGUE.course].course.seed);
 
   function updatePurist() {
     const { eligible, checks } = puristEligibility(profile);
@@ -218,7 +301,7 @@ export function createGarageMenu(tracks, actions) {
       : problems.join(' · ');
     element('purist-eligibility').textContent = status;
     element('purist-eligibility').dataset.ready = String(eligible);
-    element('purist-card-status').textContent = eligible ? '✓ ELIGIBLE / READY TO RACE' : 'SETUP REQUIRED / VIEW LEAGUE DETAILS';
+    element('purist-card-status').textContent = eligible ? '✓ Eligible' : 'Setup required';
     for (const label of document.querySelectorAll('[data-purist-garage-status]')) label.textContent = status;
     for (const button of document.querySelectorAll('[data-restore-purist]')) button.disabled = !profile.puristSetup;
     element('start-purist').disabled = !eligible;
@@ -227,20 +310,6 @@ export function createGarageMenu(tracks, actions) {
     element('purist-record').textContent = record.races
       ? `${record.wins} WINS / ${record.races} FINISHES · BEST P${record.bestRank}${record.bestTime ? ` · ${formatTime(record.bestTime)}` : ''}`
       : 'A fresh grid. Set your first Purist League result.';
-  }
-
-  function updateTyreChoice() {
-    const id = tyreSelect.value;
-    const compound = TYRE_COMPOUNDS[id];
-    if (!profile || !compound) return;
-    const unlocked = canUseTyre(profile, id);
-    const owned = ownsTyre(profile, id);
-    const fitted = profile.tyre === id;
-    tyreBuy.disabled = fitted || !unlocked || (!owned && profile.credits < compound.price);
-    tyreBuy.textContent = fitted ? 'FITTED' : owned ? 'FIT TYRES' : `BUY · ${formatCredits(compound.price)}`;
-    tyreStatus.textContent = !unlocked ? `Daily reward · day ${compound.rewardDay}`
-      : owned ? 'Owned · free to refit' : profile.credits < compound.price
-        ? `Need ${formatCredits(compound.price - profile.credits)} more` : 'One purchase · free to refit';
   }
 
   function closeEnginePurchase() {
@@ -294,35 +363,7 @@ export function createGarageMenu(tracks, actions) {
 
   const engines = makeEngines(requestEngine);
 
-  const events = [];
-  const careerEventList = element('career-events');
-  const seasonChoice = element('career-season');
-  function filterSeason(season) {
-    seasonChoice.value = String(season);
-    for (const child of careerEventList.children) child.hidden = child.dataset.season !== String(season);
-    careerEventList.scrollTop = 0;
-  }
-  seasonChoice.addEventListener('change', () => filterSeason(seasonChoice.value));
-  for (let season = 1; season <= 6; season++) {
-    const heading = document.createElement('div');
-    heading.className = 'career-season-heading';
-    heading.dataset.season = String(season);
-    heading.innerHTML = `<b>SEASON ${twoDigits(season)}</b><span>${season === 6 ? 'CAREER FINALE' : '10 RACES'}</span>`;
-    careerEventList.append(heading);
-    for (let i = (season - 1) * 10; i < season * 10; i++) {
-      const event = EVENTS[i];
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'career-card';
-      button.dataset.season = String(season);
-      button.dataset.level = String(i + 1);
-      button.setAttribute('aria-label', `Level ${i + 1}: ${event.name}, season ${season}, race ${event.round}`);
-      button.innerHTML = `<b>${twoDigits(i + 1)}</b><span><strong>${event.name}</strong><small>SEASON ${season} · RACE ${twoDigits(event.round)}</small><small class="career-state"></small></span><span class="career-stars"></span>`;
-      button.addEventListener('click', () => selectCareer(i));
-      careerEventList.append(button);
-      events.push(button);
-    }
-  }
+  const careerMap = createCareerMap(tracks, selectCareer);
 
   const swatches = PALETTES.map((palette, index) => {
     const button = document.createElement('button');
@@ -338,20 +379,57 @@ export function createGarageMenu(tracks, actions) {
   });
 
   function selectCareer(index) {
-    if (!EVENTS[index] || index > accessible) return;
+    const branch = careerBranch(index);
+    if (branch) { selectBranch(branch); return; }
+    if (!EVENTS[index]) return;
     selected = index;
+    selectedBranch = null;
     const event = EVENTS[index];
-    if (seasonChoice.value !== String(event.season)) filterSeason(event.season);
     const record = profile.records[index];
-    for (const [i, button] of events.entries()) button.setAttribute('aria-pressed', String(i === index));
+    careerMap.select(index);
     const track = tracks[event.course];
     element('career-level').textContent = `${twoDigits(index + 1)} / ${EVENTS.length}`;
     element('career-event-name').textContent = event.name;
     element('career-objective').textContent = `Season ${event.season} · Race ${twoDigits(event.round)} · ${track.course.name} · ${event.goal === 1 ? 'Win the race' : `Finish in the top ${event.goal}`}`;
-    element('career-condition').textContent = `${track.weather.name} · Time star: under ${formatGoal(timeGoal(track.course, index))} · ${profile.challengeCompleted[index] ? 'Challenge complete' : event.challenge.text}`;
+    element('career-condition').textContent = `${track.weather.name} · 2 LAPS / Time star: under ${formatGoal(timeGoal(track.course, index))} · ${profile.challengeCompleted[index] ? 'Challenge complete' : event.challenge.text}`;
     const firstBonus = record?.rank <= event.goal ? 'First-clear bonus earned' : `${formatCredits(event.bonus)} first-clear bonus`;
     element('career-prize').textContent = `${firstBonus}${record?.time ? ` · Best time ${formatTime(record.time)}` : ''}`;
     careerButton.textContent = `RACE LEVEL ${twoDigits(index + 1)}`;
+    element('career-selected-type').textContent = `MAIN TOUR / RACE ${twoDigits(event.round)}`;
+    element('career-payout-total').textContent = `+${formatCredits(95 + index * 16 + 120 + (record?.rank <= event.goal ? 0 : event.bonus)
+      + (profile.challengeCompleted[index] ? 0 : event.challenge.bonus) + (!record && !profile.objectiveAwarded[index] ? 100 : 0))}`;
+    element('career-payout').dataset.type = 'main';
+    const locked = index > accessible;
+    element('career-lock-reason').hidden = !locked;
+    element('career-lock-reason').textContent = locked ? `Clear main race ${twoDigits(index)} to unlock this event.` : '';
+    careerButton.disabled = weekendButton.disabled = locked;
+    weekendButton.hidden = false;
+    element('career-optional-objective').closest('label').hidden = false;
+    careerDetails.open = true;
+  }
+
+  function selectBranch(event) {
+    selectedBranch = event.id;
+    const state = branchState(profile, event, EVENTS), record = state.record;
+    careerMap.select(event.id);
+    element('career-level').textContent = `BONUS ${event.step} / 3`;
+    element('career-selected-type').textContent = `${event.routeName.toUpperCase()} / BONUS RACE ${event.step}`;
+    element('career-event-name').textContent = event.name;
+    element('career-objective').textContent = `${tracks[event.course].course.name} · Finish top ${event.goal} · Every finish pays ${formatCredits(branchPurse(event, 6))}–${formatCredits(branchPurse(event, 1))}`;
+    element('career-condition').textContent = `${tracks[event.course].weather.name} · 2 LAPS / Time star: under ${formatGoal(branchTargetTime(event))} · ${branchContractLabel(event)}: ${record.contractPaid ? 'bonus earned' : '+' + formatCredits(event.contractBonus)}`;
+    const parts = [record.firstPaid ? 'First-clear bonus earned' : `${formatCredits(event.firstBonus)} first-clear bonus`];
+    if (event.routeBonus) parts.push(profile.branchRouteClaims.includes(routeId(event)) ? 'Route reward earned' : `Clear all 3 route races: +${formatCredits(event.routeBonus)}`);
+    if (record.time) parts.push(`Best ${formatTime(record.time)}`);
+    element('career-prize').textContent = parts.join(' · ');
+    element('career-payout-total').textContent = `+${formatCredits(branchPotential(profile, event))}`;
+    element('career-payout').dataset.type = 'bonus';
+    element('career-lock-reason').hidden = state.unlocked;
+    element('career-lock-reason').textContent = state.lock;
+    careerButton.textContent = state.unlocked ? 'RACE FOR CREDITS' : 'ROUTE LOCKED';
+    careerButton.disabled = !state.unlocked;
+    weekendButton.hidden = true;
+    element('career-optional-objective').closest('label').hidden = true;
+    careerDetails.open = true;
   }
 
   function show(name) {
@@ -365,11 +443,6 @@ export function createGarageMenu(tracks, actions) {
     element('garage').dataset.pane = name;
     window.dispatchEvent(new Event('garagepanechange'));
     if (name === 'career') chooseDivision(null);
-    if (name === 'career' && events[selected] && !events[selected].hidden) {
-      const card = events[selected].getBoundingClientRect();
-      const list = careerEventList.getBoundingClientRect();
-      if (card.top < list.top || card.bottom > list.bottom) careerEventList.scrollTop += card.top - list.top - 5;
-    }
   }
 
   for (const tab of tabs) tab.addEventListener('click', () => show(tab.dataset.garage));
@@ -378,19 +451,13 @@ export function createGarageMenu(tracks, actions) {
     tabs.find((tab) => tab.dataset.garage === 'engines').focus();
   });
   element('engine-audition').addEventListener('click', () => actions.previewEngine());
-  careerButton.addEventListener('click', () => actions.start(selected));
+  careerButton.addEventListener('click', () => selectedBranch ? actions.startBranch(selectedBranch) : actions.start(selected));
   weekendButton.addEventListener('click', () => actions.startWeekend(selected));
-  resetCareerButton.addEventListener('click', () => actions.resetCareer());
+  resetGameButton.addEventListener('click', () => actions.resetGame());
   element('number-form').addEventListener('submit', (event) => {
     event.preventDefault();
     if (/^\d{1,2}$/.test(numberField.value)) actions.number(numberField.value.padStart(2, '0'));
   });
-  tyreSelect.addEventListener('change', () => {
-    if (ownsTyre(profile, tyreSelect.value)) actions.tyre(tyreSelect.value);
-    updateTyreChoice();
-  });
-  tyreBuy.addEventListener('click', () => actions.tyre(tyreSelect.value));
-  filterSeason(1);
   show('quick');
 
   return {
@@ -406,21 +473,13 @@ export function createGarageMenu(tracks, actions) {
       element('livery-status').textContent = saved ? 'Livery saved / preview updated' : 'Preview updated / session only';
       element('caption-number').textContent = profile.number;
       element('caption-kit').textContent = profile.body && profile.body !== 'stock' ? bodySpec(profile.body).name.toUpperCase() : PARTS.aero.levels[profile.equipped.aero].toUpperCase();
-      const tune = vehicleTune({ ...profile.equipped, tyre: profile.tyre, body: profile.body }, profile.engineType);
+      const tune = vehicleTune({ ...profile.equipped, tyre: profile.tyre, body: profile.body, ...bodyLoadout(profile) }, profile.engineType);
       const engine = tune.powertrain;
       element('stats-title').textContent = bodySpec(profile.body).name.toUpperCase();
       element('fitted-engine').style.setProperty('--motor', engine.color);
       element('fitted-engine-name').textContent = engine.name;
       element('fitted-layout').textContent = engine.layout;
-      tyreSelect.value = profile.tyre;
-      for (const option of tyreSelect.options) {
-        const compound = TYRE_COMPOUNDS[option.value];
-        option.disabled = !canUseTyre(profile, option.value);
-        if (compound.rewardDay) option.textContent = option.disabled ? `${compound.name} · unlock on day ${compound.rewardDay}`
-          : `${compound.name} · ${option.value === 'rally' ? 'all-weather grip' : 'extra long life'}`;
-        else option.textContent = `${compound.name} · ${ownsTyre(profile, option.value) ? 'OWNED' : formatCredits(compound.price)}`;
-      }
-      updateTyreChoice();
+      for (const tyre of tyres) tyre.update(profile);
       element('engine-tip').textContent = engine.tip;
       fittedSprite(engine);
       const horsepower = peakHorsepower(tune);
@@ -444,19 +503,11 @@ export function createGarageMenu(tracks, actions) {
       for (const card of engines) card.update(profile);
       for (const part of parts) part.update(profile, engine);
       updatePurist();
-      for (const [i, button] of events.entries()) {
-        button.disabled = i > accessible;
-        const record = profile.records[i];
-        button.querySelector('.career-state').textContent = button.disabled ? 'LOCKED'
-          : record?.rank <= EVENTS[i].goal ? `CLEARED · P${record.rank}` : `TARGET P${EVENTS[i].goal}`;
-        const stars = button.querySelector('.career-stars');
-        const mask = record?.stars ?? 0;
-        stars.textContent = STARS.map(({ bit }) => mask & bit ? '★' : '☆').join('');
-        stars.setAttribute('aria-label', `${starCount(mask)} out of 3 stars`);
-      }
+      careerMap.update(profile);
       const totalStars = profile.records.reduce((sum, record) => sum + starCount(record?.stars ?? 0), 0);
       const totalPoints = profile.championshipPoints[0] ?? 0;
-      element('career-progress').textContent = `${accessible}/${EVENTS.length} CLEARED  ·  ${totalStars}/${EVENTS.length * 3} ★  ·  ${totalPoints} TOUR PTS`;
+      const bonusCleared = CAREER_BRANCHES.filter(event => profile.branchRecords[event.id].cleared).length;
+      element('career-progress').textContent = `${accessible}/${EVENTS.length} MAIN · ${bonusCleared}/36 BONUS · ${totalStars}/${EVENTS.length * 3} ★ · ${totalPoints} TOUR PTS`;
       const tourRows = profile.championshipPoints.map((points, driver) => ({ points, driver }))
         .sort((a, b) => b.points - a.points || a.driver - b.driver)
         .map(({ points, driver }, rank) => {
@@ -466,9 +517,8 @@ export function createGarageMenu(tracks, actions) {
           return row;
         });
       element('tour-standings').replaceChildren(...tourRows);
-      careerButton.disabled = false;
-      resetCareerButton.disabled = !profile.records.some(Boolean);
-      selectCareer(Math.min(selected, accessible));
+      resetGameButton.disabled = false;
+      selectCareer(selectedBranch ?? Math.min(selected, accessible));
       notice.textContent = saved ? 'LOADOUT SAVED' : 'BROWSER SAVING UNAVAILABLE · SESSION ONLY';
     },
   };

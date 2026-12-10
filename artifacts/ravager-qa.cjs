@@ -18,7 +18,6 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
   const mark = text => { report.checks.push(text); console.log('PASS ' + text); };
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    await context.route('https://unpkg.com/**', route => route.abort());
     await context.addInitScript(({ seed, SAVE_KEY, RESET_KEY, SAVE_REVISION }) => {
       if (!localStorage.getItem('ravager-qa-seeded')) {
         localStorage.setItem(RESET_KEY, SAVE_REVISION);

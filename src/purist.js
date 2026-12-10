@@ -1,5 +1,6 @@
-import { ENGINES, TORQUE_PER_DRIVE_UNIT } from './engines.js';
+import { ENGINES, TORQUE_PER_DRIVE_UNIT, rpmSpecification } from './engines.js';
 import { bodyAero } from './bodies.js';
+import { setEngine, rememberEngineUpgrade } from './profile.js';
 
 export const PURIST_ENGINES = ['v', 'w', 'rotary', 'flat', 'inline'];
 export const PURIST_PARTS = ['turbo', 'supercharger', 'nitro'];
@@ -30,7 +31,7 @@ export function enterPuristSpec(profile) {
   profile.puristSetup ??= { engineType: profile.engineType, equipped: { ...profile.equipped } };
   for (const key of PURIST_PARTS) profile.equipped[key] = 0;
   if (!PURIST_ENGINES.includes(profile.engineType)) {
-    profile.engineType = PURIST_ENGINES.find((id) => profile.ownedEngines.includes(id)) ?? 'inline';
+    setEngine(profile, PURIST_ENGINES.find((id) => profile.ownedEngines.includes(id)) ?? 'inline');
   }
   let missing = Math.max(0, 2 - profile.equipped.handling - bodyAero(profile.body, profile.equipped.aero));
   for (const key of ['handling', 'aero']) {
@@ -44,11 +45,12 @@ export function enterPuristSpec(profile) {
 export function restorePuristSetup(profile) {
   if (!profile.puristSetup) return false;
   const { engineType, equipped } = profile.puristSetup;
-  if (profile.ownedEngines.includes(engineType)) profile.engineType = engineType;
+  if (profile.ownedEngines.includes(engineType)) setEngine(profile, engineType);
   for (const key of Object.keys(profile.equipped)) {
     profile.equipped[key] = Math.min(profile.owned[key], equipped[key] ?? 0);
   }
   profile.puristSetup = null;
+  rememberEngineUpgrade(profile);
   return true;
 }
 
@@ -61,7 +63,7 @@ export function puristTune(tune) {
     upgrades: { ...tune.upgrades, turbo: 0, supercharger: 0, nitro: 0 },
     torqueNm: tune.torqueNm - tune.superTorque * TORQUE_PER_DRIVE_UNIT,
     nitroPower: 0, nitroCapacity: 0, nitroDuration: 0,
-    powertrain: { ...tune.powertrain, turboGain: 0, surge: 0,
+    powertrain: { ...tune.powertrain, ...rpmSpecification(tune.powertrain.id,false), turboGain: 0, surge: 0,
       layout: `${ENGINES[tune.powertrain.id].name} · Naturally aspirated · ${tune.powertrain.awd ? 'AWD' : 'RWD'}` },
   };
 }

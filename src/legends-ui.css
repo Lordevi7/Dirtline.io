@@ -40,7 +40,7 @@ select option { color: var(--white); background: #171827; }
 .daily-open[data-available='true'] { border-color: #d4ff3670; color: var(--accent); background: #d4ff360a; }
 .garage-nav {
   position: fixed; z-index: 10; left: var(--edge); right: var(--edge); bottom: max(16px, env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: auto; height: var(--nav-height); gap: 2px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; height: var(--nav-height); gap: 2px;
   padding: 0; border: 1px solid #bbc5ef3d; border-bottom: 3px solid #91a3d433;
   background: #111320f5; box-shadow: 0 -10px 45px #060812a0;
 }
@@ -55,7 +55,6 @@ select option { color: var(--white); background: #171827; }
 .garage-nav button[aria-pressed='true']::after { content: none; }
 .garage-nav button[aria-pressed='true'] .nav-index { color: #3d4760; opacity: 1; }
 .nav-index { display: inline; color: #667593; font: 700 10px var(--body); }
-.nav-online { width: 21px; color: var(--cyan); }
 .garage-footer { display: none; }
 .eyebrow { color: var(--cyan); font-size: 9px; letter-spacing: .17em; }
 .garage-title { color: white; letter-spacing: -.025em; font-size: clamp(35px, 3.2vw, 48px); }
@@ -108,8 +107,8 @@ select option { color: var(--white); background: #171827; }
 .action-primary:focus-visible { outline-offset: 4px; outline-color: white; }
 .action-secondary { color: #e4eaff; border-color: #a4b9ec50; background: #626da014; }
 .action-secondary:hover:not(:disabled) { background: #65e6ff18; border-color: var(--cyan); color: white; }
-:is(.rule-choice, .tyre-choice, .part-actions, .career-season-choice, .experience-field, .livery-grid, .team-board-heading) select,
-.paint-shop input, .team-name-form input, .photo-settings select { border-radius: 0; border-color: #a1b3e244; background: #0d1020; color: white; }
+:is(.rule-choice, .tyre-choice, .part-actions, .career-season-choice, .experience-field, .livery-grid) select,
+.paint-shop input, .photo-settings select { border-radius: 0; border-color: #a1b3e244; background: #0d1020; color: white; }
 .rule-choice > span, .tyre-choice > span, .career-season-choice span { color: #b1bbd6; }
 kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5eaff; }
 
@@ -187,7 +186,7 @@ kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5
 .hub-intro, .driver-card p, .driver-card small, .daily-rules, .daily-repeat, .experience-note { color: #b4bfd8; }
 .hub-status { background: #121727; color: var(--cyan); }
 .hub-tabs { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.hub-tabs button, .driver-card button, .preview-controls button, .livery-tools button, .team-name-form button, .crew-secondary, .experience-actions button { border-radius: 0; background: #4b5a8a18; border-color: #9bb3dd40; color: #e9efff; }
+.hub-tabs button, .driver-card button, .preview-controls button, .livery-tools button, .experience-actions button { border-radius: 0; background: #4b5a8a18; border-color: #9bb3dd40; color: #e9efff; }
 .hub-tabs button[aria-pressed='true'] { background: var(--white); color: #11152a; border-color: white; box-shadow: inset 0 -3px var(--cyan); }
 .driver-card button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
 .graphics-options label, .settings-sound, .settings-frame-limit { border-radius: 0; }
@@ -202,46 +201,9 @@ kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5
 .reward-day, .daily-reward-grid small { color: #9daac7; }
 .reward-credits { color: #f7de87; }
 .reward-paint { border-color: #d3ddf9; }
-.team-name-form label, .team-board-heading label { color: var(--muted); }
-.team-championship { background: #6c79c90a; border-color: #99a9e144; }
-.team-standings li, .team-championship > p { color: #b2bfdf; }
-.team-standings .player { color: var(--cyan); background: #65e6ff10; }
-.crew-avatar { background: linear-gradient(155deg, #ffffff17 20%, transparent 21% 48%, var(--crew-color) 49% 58%, #14182a 59%); }
-
-/* Private Grid changes are presentational; connection and race rules are shared. */
-.multiplayer-screen { background: radial-gradient(ellipse at 12% 15%, #493a7b55, transparent 55%), linear-gradient(125deg, #151727fc, #080c18fc); }
-.multiplayer-screen::before { background: repeating-linear-gradient(125deg, transparent 0 180px, #a5c3ff06 180px 182px, transparent 182px 300px); }
-.multiplayer-heading .brand-mark { color: var(--cyan); }
-.multiplayer-card { border-radius: 0; border-color: #a4b8e24f; border-top: 3px solid var(--cyan); background: #161b2bf5; }
-.mp-intro p, .mp-instructions, .mp-entry small, .mp-footnote { color: #b2bfdd; }
-.mp-entry { border-radius: 0; border-color: #849bd65e; background: linear-gradient(135deg, #30455f, #1b213b); }
-#invite-friend { border-color: #65e6ff80; background: linear-gradient(135deg, #294b64, #192439); }
-.mp-entry:hover { background: #33445f; border-color: var(--cyan); }
-.mp-entry-number, .mp-entry strong > span { color: var(--cyan); }
-.mp-entry strong { color: white; }
-.mp-spec-strip { background: transparent; border-color: var(--line); }
-.mp-spec-strip strong { color: var(--cyan); }
-.mp-spec-strip span { color: #a7b8d5; }
-.room-code-row { border-radius: 0; background: #080d1d; border-color: #65e6ff5b; }
-.room-code-row > strong { color: var(--cyan); }
-.room-join-row input { border-radius: 0; background: #0b1021; border-color: #7a9bda73; color: white; }
-.mp-roster li { border-radius: 0; background: #7d96c70d; color: #d5dff5; border-color: var(--line); }
-.mp-roster li.you { border-color: #65e6ff67; background: #65e6ff0c; }
-.mp-roster li > b { color: #8eabcf; }
-.mp-roster li.you > b { color: var(--cyan); }
-.mp-roster li > span, .mp-roster-head, .mp-live-results > strong { color: #9fb2d2; }
-.mp-roster li.empty, .mp-roster li.empty > b, .mp-roster li.empty > span { color: #7185a5; }
-.mp-course { border-radius: 0; background: #4d6a8d15; border-color: var(--line); }
-.mp-course[aria-pressed='true'] { border-color: var(--cyan); background: #65e6ff12; box-shadow: inset 0 -3px var(--cyan); }
-.mp-course > small { color: #c1d1ec; }
-.mp-status, .mp-map-title > strong, .mp-votes { color: var(--cyan); }
-.mp-votes { border-radius: 0; border-color: #65e6ff55; background: #101a30b3; }
-.mp-race-banner { border-radius: 0; border-color: #65e6ff70; color: white; background: #111c32f5; }
-.mp-race-standings > strong, .mp-race-standings li time, .mp-live-results time { color: var(--cyan); }
-.mp-error { color: #ff9eac; }
 
 /* Race telemetry uses white numerals, cyan instruments and restrained panels. */
-.hud-card, .transmission-controls button, .mp-race-standings { border-radius: 0; border-color: #99b7df44; background: #0b1327d9; box-shadow: 0 4px 18px #02071844; }
+.hud-card, .transmission-controls button { border-radius: 0; border-color: #99b7df44; background: #0b1327d9; box-shadow: 0 4px 18px #02071844; }
 #toggle-transmission { border-radius: 0; border-color: #99b7df44; background: #0b1327d9; color: white; }
 #toggle-transmission > span { color: #b3c5df; }
 #toggle-transmission strong { color: white; }
@@ -283,16 +245,6 @@ kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5
 .turbo-meter i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #00a1bf, #78f8d1); }
 .touch-boost[aria-pressed="true"] { color: #071f2c; background: #65e6ff; box-shadow: 0 0 16px #65e6ff60; }
 .boost-panel.active { border-color: var(--cyan); background: #192e47e8; box-shadow: 0 0 20px #65e6ff25; }
-.gauge-track { stroke: #142139dc; }
-.gauge-fill { stroke: var(--cyan); }
-.gauge-fill.nitro-active { stroke: #b79aff; }
-.gauge line { stroke: #dbeaff; }
-.gauge-reading strong { color: white; }
-.gear, .units { color: #c4d9f5; }
-.rev-track { stroke: #24405c; }
-#rev-needle { stroke: var(--cyan); }
-.rev-red-zone { stroke: #fe718e; }
-.drift { color: var(--cyan); }
 .touch-controls button { border-radius: 0; border-color: #b4d1f76b; background: #101b31ba; color: white; }
 .touch-controls .touch-throttle { border-color: var(--cyan); color: var(--cyan); }
 .touch-controls .touch-boost { color: #c3a1ff; border-color: #c3a1ff; }
@@ -344,7 +296,6 @@ kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5
   .daily-open > span { display: none; }
   .garage-nav { left: 9px; right: 9px; bottom: max(9px, env(safe-area-inset-bottom)); }
   .garage-nav button { font-size: clamp(12px, 3.6vw, 18px); letter-spacing: 0; padding: 0 2px; }
-  .nav-online { display: none; }
   .garage-panel { top: 38%; bottom: calc(var(--nav-height) + 24px); padding: 16px; border-radius: 0; }
   #quick-pane > .garage-intro { display: none; }
   #quick-pane > .eyebrow { font-size: 8px; }
@@ -481,7 +432,6 @@ kbd { border-radius: 0; border-color: #a1b1d74d; background: #1c2338; color: #e5
   #stock-division .career-card strong { font-size: 14px; }
   #stock-division .career-card small { font-size: 8px; margin-top: 3px; }
   #stock-division .career-card .career-stars { bottom: 5px; left: 46px; font-size: 9px; }
-  .multiplayer-screen { padding: 12px; }
   .dialog { padding: 20px; }
 }
 @media (max-height: 360px) and (min-aspect-ratio: 6/5) {

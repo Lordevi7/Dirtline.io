@@ -100,12 +100,6 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
       await page.locator('[data-career-close]').click();
       await page.click('#back-race-choices'); await page.locator('#choose-endurance').click();
       await layout('endurance'); await screenshot('endurance');
-      await page.click('#multiplayer-open');
-      assert.ok(await page.locator('#invite-friend').isVisible());
-      assert.ok(await page.locator('#join-friend').isVisible());
-      await screenshot('multiplayer');
-      await page.click('#join-friend'); await screenshot('join');
-      await page.click('#multiplayer-close');
       await page.locator('.guide-open').click();
       assert.ok(await page.locator('#driving-guide').isVisible()); await screenshot('guide');
       await page.click('[data-guide-close]');
@@ -145,7 +139,7 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
     await context.close();
     assert.deepEqual(report.errors, []);
     report.checks.push('Five combustion engines; EV saves and Purist backups migrate to Inline without changing credits.',
-      'Garage, engine shop, upgrades, settings, divisions, Career, rivals, Endurance and multiplayer menus work at five sizes.',
+      'Garage, engine shop, upgrades, settings, divisions, Career, rivals and Endurance menus work at five sizes.',
       'Bottom navigation and menu panels do not overlap; no document overflow.',
       'Solo race, pause/resume, personal-best results and driving guide work.', 'Offline build starts and shows exactly five engines.');
     const reportFile = process.argv[2] ? `artifacts/legends-ui-report-${process.argv[2]}.json` : 'artifacts/legends-ui-report.json';

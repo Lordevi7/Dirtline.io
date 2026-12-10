@@ -16,8 +16,8 @@ export function circuitRoute(track, width = 110, height = 76, padding = 8) {
   const scale = Math.min((width - padding * 2) / (maxX - minX), (height - padding * 2) / (maxZ - minZ));
   const project = (point) => [width / 2 + (point.x - (minX + maxX) / 2) * scale,
     height / 2 + (point.z - (minZ + maxZ) / 2) * scale].map((value) => value.toFixed(1));
-  const start = project(track.samples[0]);
-  return { path: `M${track.samples.filter((_, index) => index % 10 === 0).map(project).map((point) => point.join(' ')).join(' L')} Z`, start };
+  const start = project(track.open ? track.sample(0) : track.samples[0]);
+  return { path: `M${track.samples.filter((_, index) => index % 10 === 0).map(project).map((point) => point.join(' ')).join(' L')}${track.open?'':' Z'}`, start };
 }
 
 export function circuitDiagram(track) {
@@ -26,7 +26,7 @@ export function circuitDiagram(track) {
 }
 
 // Lightweight, deterministic landscape artwork; stays sharp in the offline file.
-export function circuitArtwork(track, { showRoute = true } = {}) {
+export function circuitArtwork(track) {
   const random = randomGenerator(track.course.seed);
   const [sky, haze, ridge, forest, highlight] = themes[track.course.weather] ?? themes.clear;
   const id = `circuit-${track.course.seed}`;
@@ -37,7 +37,6 @@ export function circuitArtwork(track, { showRoute = true } = {}) {
     const x = random() * 760, y = 166 + random() * 85, size = 9 + random() * 21;
     return `<path d="M${x} ${y - size} l${size * 0.42} ${size * 0.8} h${-size * 0.23} l${size * 0.42} ${size * 0.67} h${-size * 1.22} l${size * 0.42} ${-size * 0.67} h${-size * 0.23} Z"/>`;
   }).join('');
-  const { path, start } = circuitRoute(track, 260, 195, 16);
   const rain = track.course.weather === 'rain' ? `<path d="${Array.from({ length: 38 }, () => {
     const x = (random() * 760).toFixed(1), y = (random() * 200).toFixed(1);
     return `M${x} ${y} l-7 19`;
@@ -50,11 +49,6 @@ export function circuitArtwork(track, { showRoute = true } = {}) {
     <path d="${peaks}" fill="${ridge}"/><path d="${foothills}" fill="${forest}"/>
     <g fill="${sky}" opacity=".85">${trees}</g>${rain}
     <path d="M0 250 Q180 188 370 245 T760 226 V260 H0Z" fill="${forest}"/>
-    ${showRoute ? `<g transform="translate(457 32)" fill="none" stroke-linejoin="round" stroke-linecap="round">
-      <path d="${path}" stroke="#071014" stroke-width="18" opacity=".3" transform="translate(0 7)"/>
-      <path d="${path}" stroke="#101d23" stroke-width="14"/>
-      <path d="${path}" stroke="#dbe8d8" stroke-width="3"/>
-      <circle cx="${start[0]}" cy="${start[1]}" r="5" fill="#dcfb65" stroke="#172522" stroke-width="2"/>
-    </g>` : ''}<path fill="url(#${id}-shade)" d="M0 0h760v260H0z"/>
+    <path fill="url(#${id}-shade)" d="M0 0h760v260H0z"/>
   </svg>`;
 }

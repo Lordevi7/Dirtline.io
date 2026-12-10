@@ -1,12 +1,20 @@
 import { angleDelta, clamp, mix, wrap } from './math.js';
 import { makeRace, STEP, stepRace } from './race.js';
+import { loadoutTune } from './multiplayer-build.js';
 import { COAST_INPUT, MULTIPLAYER_LAPS, multiplayerDrivers, multiplayerTune, NEUTRAL_INPUT, RACE_COUNTDOWN, REMOTE_INTERPOLATION_DELAY } from './multiplayer-rules.js';
 
 export function makeMultiplayerRace(track, roster, slot = 1) {
   const drivers = multiplayerDrivers(roster);
   const playerIndex = drivers.findIndex((driver) => driver.slot === slot);
-  if (playerIndex < 0 || drivers.length > 10) throw new Error('Invalid multiplayer roster');
+  if (playerIndex < 0 || drivers.length > 8) throw new Error('Invalid multiplayer roster');
   const race = makeRace(track, { drivers, tune: multiplayerTune(), playerIndex, multiplayer: true, laps: MULTIPLAYER_LAPS });
+  for (const car of race.cars) {
+    const loadout = roster.find(p => p.slot === car.driver.slot)?.loadout;
+    if (loadout) {
+      const rebuilt = makeRace(track, { drivers: [car.driver], tune: loadoutTune(loadout), multiplayer: true, laps: MULTIPLAYER_LAPS });
+      const index = car.index; Object.assign(car, rebuilt.player, { index });
+    }
+  }
   race.countdown = RACE_COUNTDOWN;
   race.simTime = 0;
   race.accumulator = 0;

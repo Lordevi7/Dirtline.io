@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import { CAR_BODIES, bodySpec } from './bodies.js';
+import { CAR_BODIES, bodySpec, bodyUnlocked } from './bodies.js';
 import { disposeCarView, makeCarView } from './car.js';
 import { MILESTONES, SPONSORS, milestoneState } from './driver-progress.js';
 import { EVENTS, formatCredits, PALETTES, vehicleTune } from './profile.js';
 import { element } from './hud.js';
 import { reflections } from './world.js';
-import { createCrewDesk } from './crew-desk.js';
+import { createRivalryDesk } from './rivalry-desk.js';
+import { addBodyWorkshop, bodySummary, presentBodyUnlock } from './body-workshop.js';
+import { bodyAppearance, bodyLoadout } from './body-career.js';
 
 export function createDriverHub(art, actions) {
   const dialog=element('driver-hub'),office=element('career-office');
   const status=element('driver-hub-status'),careerStatus=element('career-office-status');
   const canvas=element('body-preview'),thumbnail=element('body-shop-thumb');
-  const crew = createCrewDesk(actions);
+  const rivalryDesk = createRivalryDesk(actions);
   let profile,selectedBody='stock',preview,view,modelKey='',thumbKey='';
   let rotation=-.65,drag;
   function studio() {
@@ -30,11 +32,11 @@ export function createDriverHub(art, actions) {
   function renderModel(target,body,angle,large=false) {
     if(!profile)return;
     const spec=bodySpec(body),palette=body===profile.body?profile.palette:spec.factoryPalette??profile.palette;
-    const key=[body,palette,profile.number,profile.equipped.aero,JSON.stringify(profile.livery)].join('/');
+    const key=[body,palette,profile.number,profile.equipped.aero,JSON.stringify(profile.livery),JSON.stringify(bodyAppearance(profile,body))].join('/');
     const stage=studio();
     if(!view||modelKey!==key) {
       if(view)disposeCarView(view,art);
-      view=makeCarView({...PALETTES[palette],number:profile.number,body,livery:profile.livery},art,vehicleTune({...profile.equipped,tyre:profile.tyre,body},profile.engineType));
+      view=makeCarView({...PALETTES[palette],number:profile.number,body,livery:profile.livery,...bodyAppearance(profile,body)},art,vehicleTune({...profile.equipped,tyre:profile.tyre,body,...(body===profile.body?bodyLoadout(profile):{})},profile.engineType));
       for(const pipe of view.exhaustFlames)for(const flame of [...pipe.fire,...pipe.nitro])flame.visible=false;
       for(const panel of view.grimePanels)panel.visible=false;
       stage.scene.add(view.root);modelKey=key;
@@ -86,21 +88,25 @@ export function createDriverHub(art, actions) {
   });
   for(const button of office.querySelectorAll('[data-career-tab]'))button.addEventListener('click',()=>{careerStatus.textContent='';careerTab(button.dataset.careerTab);});
   office.querySelector('[data-career-close]').addEventListener('click',()=>office.close());
+  const workshops=[];
   const bodyCards = CAR_BODIES.map(body => {
     const card = document.createElement('article'); card.className = 'driver-card'; card.dataset.body = body.id;
     card.innerHTML = `<h3>${body.name}</h3><p>${body.detail}</p><small></small><div class="driver-card-actions"><button type="button" data-preview>PREVIEW</button><button type="button" data-equip></button></div>`;
     card.querySelector('[data-preview]').addEventListener('click', () => { selectedBody = body.id; drawPreview(true); canvas.scrollIntoView({ block: 'nearest' }); });
     card.querySelector('[data-equip]').addEventListener('click', () => {
-      if (actions.body(body.id)) { selectedBody = body.id; status.textContent = `${body.name} fitted. All bodies share the same handling and eligibility.`; drawPreview(true); }
+      const owned = profile.ownedBodies.includes(body.id);
+      if (actions.body(body.id)) { selectedBody = body.id; status.textContent = `${body.name} ${owned ? 'fitted' : `purchased and fitted for ${formatCredits(body.price)}`}. ${bodySummary(body.id)}`; drawPreview(true); }
     });
+    workshops.push(addBodyWorkshop(card,body.id,actions,()=>profile));
     element('body-cards').append(card); return card;
   });
   const milestones = MILESTONES.map(milestone => {
     const card = document.createElement('article'); card.className = 'driver-card'; card.dataset.milestone = milestone.id;
-    card.innerHTML = `<h3>${milestone.name}</h3><p>${formatCredits(milestone.credits)}${milestone.body ? ` + ${bodySpec(milestone.body).name}` : ''}</p><progress max="${milestone.target}"></progress><small></small><button type="button">CLAIM REWARD</button>`;
+    card.innerHTML = `<h3>${milestone.name}</h3><p>${formatCredits(milestone.credits)}${milestone.body ? ` + unlock ${bodySpec(milestone.body).name} for purchase (${formatCredits(bodySpec(milestone.body).price)})` : ''}</p><progress max="${milestone.target}"></progress><small></small><button type="button">CLAIM REWARD</button>`;
     card.querySelector('button').addEventListener('click', () => {
       const reward = actions.claim(milestone.id);
-      if (reward) careerStatus.textContent = `${formatCredits(reward.credits)} claimed${reward.bodyAwarded ? ` · ${bodySpec(reward.bodyAwarded).name} unlocked` : ''}. Saved to your profile.`;
+      if(reward?.bodyUnlocked)presentBodyUnlock(bodySpec(reward.bodyUnlocked));
+      if (reward) careerStatus.textContent = `${formatCredits(reward.credits)} claimed${reward.bodyUnlocked ? ` · ${bodySpec(reward.bodyUnlocked).name} unlocked for purchase in Car Body for ${formatCredits(bodySpec(reward.bodyUnlocked).price)}` : ''}. Saved to your profile.`;
     });
     element('milestone-cards').append(card); return card;
   });
@@ -115,7 +121,8 @@ export function createDriverHub(art, actions) {
   });
   function update(next) {
     profile = next;
-    crew.update(profile);
+    rivalryDesk.update(profile);
+    workshops.forEach(workshop=>workshop.update(profile));
     element('driver-hub-wallet').textContent = formatCredits(profile.credits);
     element('career-office-wallet').textContent = formatCredits(profile.credits);
     updateThumbnail();
@@ -123,9 +130,9 @@ export function createDriverHub(art, actions) {
     for (const node of document.querySelectorAll('[data-milestone-count]')) node.textContent = ready ? `${ready} REWARD${ready > 1 ? 'S' : ''} READY` : 'Season & star rewards';
     bodyCards.forEach((card, index) => {
       const body = CAR_BODIES[index], owned = profile.ownedBodies.includes(body.id), fitted = profile.body === body.id;
-      const rewardOnly = body.price === null;
-      card.dataset.fitted = String(fitted); card.querySelector('small').textContent = fitted ? 'FITTED · COSMETIC BODY' : owned ? 'OWNED · FREE TO REFIT' : rewardOnly ? 'EXCLUSIVE · SEASON 6 MILESTONE' : `${formatCredits(body.price)} · OR CAREER MILESTONE`;
-      const button = card.querySelector('[data-equip]'); button.textContent = fitted ? 'FITTED' : owned ? 'EQUIP' : rewardOnly ? 'COMPLETE SEASON 6' : `BUY · ${formatCredits(body.price)}`; button.disabled = fitted || !owned && (rewardOnly || profile.credits < body.price);
+      const unlocked = bodyUnlocked(profile, body.id), season = body.milestoneId?.split('-')[1];
+      card.dataset.fitted = String(fitted); card.querySelector('small').textContent = fitted ? 'FITTED / DISTINCT CAR' : owned ? 'OWNED · FREE TO REFIT' : !unlocked ? `CLAIM SEASON ${season} MILESTONE TO UNLOCK · ${formatCredits(body.price)}` : profile.credits < body.price ? `UNLOCKED · ${formatCredits(body.price)} · NEED ${formatCredits(body.price - profile.credits)} MORE` : `UNLOCKED · ${formatCredits(body.price)}`;
+      const button = card.querySelector('[data-equip]'); button.textContent = fitted ? 'FITTED' : owned ? 'EQUIP' : !unlocked ? `LOCKED · SEASON ${season}` : `BUY · ${formatCredits(body.price)}`; button.disabled = fitted || !owned && (!unlocked || profile.credits < body.price);
     });
     milestones.forEach((card, index) => {
       const milestone = MILESTONES[index], state = milestoneState(profile, milestone, EVENTS);
@@ -143,5 +150,5 @@ export function createDriverHub(art, actions) {
     element('active-sponsor').textContent = active ? `${active.name} · ${profile.contracts[active.id]}/${active.target} · ${formatCredits(active.credits)}` : 'Choose a contract';
     if (dialog.open) drawPreview();
   }
-  return { update };
+  return { update, close(){dialog.close();office.close();} };
 }

@@ -421,6 +421,7 @@ function dirtFilm(geometry, material) {
 }
 
 function makeHull(art, driver, body, grimeMaterial) {
+  if(driver.heritage)driver={...driver,accent:driver.body==='ravager'?'#f9d76a':driver.body==='fastback'?'#e9be83':'#75f4ed',livery:{...driver.livery,stripe:driver.body==='coupe'?'slash':'twin',decal:'checker',stripeColor:driver.body==='ravager'?'#f9d76a':driver.body==='fastback'?'#e9be83':'#75f4ed'}};
   const spec = bodySpec(driver.body);
   const shell = (geometry, material) => {
     const panel = new THREE.Mesh(geometry, material);
@@ -634,6 +635,19 @@ export function makeCarView(driver, art, { aero = 0, width: stance = 1 } = {}) {
     exhaust.rotation.z = Math.sign(x) * 0.13;
     box(shell, art.carbon, 0.054, 0.067, 0.228, x * 1.028, 0.36, 0.608, false);
   }
+  if(driver.mastery>0 && spec.id!=='stock'){
+    const equipment=new THREE.Group();shell.add(equipment);equipment.name='Mastery bodywork';
+    if(driver.mastery>=1)for(const side of [-1,1])for(let i=0;i<4;i++)box(equipment,art.carbon,.18,.025,.065,side*.43,1.10,-1.6+i*.09);
+    if(driver.mastery>=2)for(const side of [-1,1])for(const z of [-1.39,1.39])box(equipment,accent,.14,.065,.85,side*1.13,.85,z);
+    if(driver.raceKit||driver.works){
+      for(const side of [-1,1])box(equipment,art.dark,.045,.50,.12,side*.7,1.13,1.95);
+      box(equipment,art.carbon,2.35,.06,.48,0,1.40,1.96);
+      box(equipment,accent,2.40,.04,.06,0,1.42,2.18);
+      for(const side of [-1,1])box(equipment,accent,.06,.23,.25,side*1.17,.41,-2.25);
+    }
+    if(driver.works)box(equipment,accent,.075,.26,.90,0,1.24,.95);
+    bakeStatic(equipment);
+  }
   const flameGeometry = new THREE.ConeGeometry(0.088, 0.50, 7, 1);
   const shortFlameGeometry = new THREE.ConeGeometry(0.056, 0.39, 7, 1);
   const exhaustFlames = [-0.99, 0.99].map((x) => {
@@ -657,7 +671,7 @@ export function makeCarView(driver, art, { aero = 0, width: stance = 1 } = {}) {
       return flame;
     };
     return {
-      fire: [makeLayer(flameGeometry, '#ff6429', 1.0, 1), makeLayer(shortFlameGeometry, '#ffd363', 0.72, 0.72)],
+      fire: [makeLayer(flameGeometry, driver.exhaustDetail ? spec.id==='coupe'?'#8be9ff':spec.id==='ravager'?'#ffbc42':'#ff8142' : '#ff6429', spec.id==='fastback'?1.15:spec.id==='coupe'?.72:1.0, 1), makeLayer(shortFlameGeometry, '#ffd363', 0.72, 0.72)],
       nitro: [makeLayer(flameGeometry, '#168bff', 1.18, 1.06), makeLayer(shortFlameGeometry, '#56efff', 0.88, 0.80),
         makeLayer(new THREE.ConeGeometry(0.030, 0.27, 6, 1), '#e5ffff', 0.61, 0.62)],
     };
@@ -725,7 +739,9 @@ export function poseCar(view, car, dt, immediate = false, alpha = 1) {
   const previous = car.renderPrevious;
   const blend = immediate || !previous ? 1 : clamp(alpha, 0, 1);
   const interpolate = (before, current) => before + (current - before) * blend;
-  const y = previous ? interpolate(previous.y, car.point.y) : car.point.y;
+  const vertical=car.verticalY??car.point.y;
+  const airborne=Math.max(0,vertical-car.point.y);
+  const y = previous ? interpolate(previous.y, vertical) : vertical;
   const x = previous ? interpolate(previous.x, car.x) : car.x;
   const z = previous ? interpolate(previous.z, car.z) : car.z;
   const yaw = previous ? previous.yaw + Math.atan2(Math.sin(car.yaw - previous.yaw), Math.cos(car.yaw - previous.yaw)) * blend : car.yaw;
@@ -733,8 +749,8 @@ export function poseCar(view, car, dt, immediate = false, alpha = 1) {
   const renderedWheels = view.renderedWheels ??= new Float32Array(4);
   const renderedRide = view.renderedRide ??= new Float32Array(4);
   for (let i = 0; i < renderedWheels.length; i++) {
-    renderedWheels[i] = previous?.wheels ? interpolate(previous.wheels[i], car.wheels[i]) : car.wheels[i];
-    renderedRide[i] = previous?.ride ? interpolate(previous.ride[i], currentRide[i]) : currentRide[i];
+    renderedWheels[i] = (previous?.wheels ? interpolate(previous.wheels[i], car.wheels[i]) : car.wheels[i])+airborne;
+    renderedRide[i] = (previous?.ride ? interpolate(previous.ride[i], currentRide[i]) : currentRide[i])+airborne;
   }
   const [fl, fr, rl, rr] = renderedWheels;
   const elevation = (fl + fr + rl + rr) / 4;
@@ -757,7 +773,7 @@ export function poseCar(view, car, dt, immediate = false, alpha = 1) {
     * (1 - Math.min(1, Math.abs(car.speed) / 15)) : 0;
   body.position.y = Math.max(stop, spring(body.position.y - (view.vibration ?? 0), chassisHeight - y - 0.024 - Math.abs(car.speed) * 0.0007, 16) + shake);
   view.vibration = shake;
-  shadow.position.y = elevation - y + 0.040;
+  shadow.position.y = elevation - airborne - y + 0.040;
   shadow.rotation.set(Math.atan2((fl + fr - rl - rr) * 0.5, 2.78) - Math.PI / 2, 0, Math.atan2((fr + rr - fl - rl) * 0.5, width), 'ZXY');
   for (let i = 0; i < wheels.length; i++) {
     const { carrier, spin } = wheels[i];

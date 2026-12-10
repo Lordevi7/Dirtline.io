@@ -1,0 +1,208 @@
+/* Career chapters use a connected race map and a persistent event preview. */
+.garage[data-pane='career']:has([data-race-view='stock']) {
+  background: linear-gradient(110deg, #0a101dee 25%, #111e33f5), url('./assets/race-stock.webp') center / cover;
+}
+.garage-panel[data-pane='career'][data-race-view='stock'] {
+  top: 96px; padding: 12px 20px 18px; overflow: hidden; background: transparent;
+}
+.garage-panel[data-race-view='stock'] #career-pane { overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+.garage-panel[data-race-view='stock'] .race-hub-heading { margin-bottom: 10px; max-width: none; }
+.garage-panel[data-race-view='stock'] .race-hub-heading .garage-title { font-size: 30px; margin: 0; }
+.garage-panel[data-race-view='stock'] .race-hub-heading .eyebrow { display: none; }
+.garage-panel[data-race-view='stock'] .career-level-badge { display: none; }
+.garage-panel[data-race-view='stock'] .race-back { min-height: 32px; padding: 5px 0; }
+#career-pane > #stock-division { --chapter-accent: #baff39; flex: none; max-width: none; gap: 12px; }
+#stock-division > .career-management { display: flex; order: 4; gap: 8px; margin: 0; max-width: none; }
+#stock-division .career-management button { flex: 1; min-height: 36px; border-radius: 0; padding: 8px 12px; background: #a5caff05; }
+#stock-division .career-management button > span { color: #c2d3e6; font-size: 10px; }
+#stock-division .career-management small { display: none; }
+.career-chapters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.career-chapters > button {
+  display: flex; min-width: 0; align-items: center; gap: 10px; padding: 9px 12px; min-height: 57px;
+  color: #b7c4d8; border: 1px solid #a3b6da26; border-bottom: 3px solid #829cc22b;
+  background: #111b2ce0; text-align: left; position: relative;
+}
+.career-chapters b { font: italic 800 30px/1 var(--display); color: #9bb3d1; }
+.career-chapters span { min-width: 0; }
+.career-chapters small { display: block; font-size: 8px; letter-spacing: .12em; margin-bottom: 4px; }
+.career-chapters strong { display: block; font: italic 700 15px/1.05 var(--display); }
+.career-chapters i { display: none; font-style: normal; }
+.career-chapters .chapter-locked { color: #677b98; }
+.career-chapters .chapter-locked b { color: #57708f; }
+.career-chapters [aria-pressed='true'] { border-color: var(--chapter-accent); background: var(--chapter-accent); color: #101b22; }
+.career-chapters [aria-pressed='true'] b { color: #101b22; }
+.career-chapters button:hover { border-color: var(--chapter-accent); }
+.career-chapter-banner {
+  position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 16px 22px; min-height: 104px; overflow: hidden;
+  background: linear-gradient(95deg, #173044f5 5%, #18364ec9 48%, #102339ef 80%), url('./assets/race-stock.webp') 64% 46% / cover;
+  border-left: 4px solid var(--chapter-accent);
+}
+.career-chapter-banner::after { content: '///'; position: absolute; right: 36%; top: -28px; color: #b5eaff08; font: italic 900 170px/1 var(--display); pointer-events: none; }
+.career-chapter-banner > div:first-child > span { font-size: 9px; letter-spacing: .2em; color: var(--chapter-accent); }
+.career-chapter-banner h3 { margin: 4px 0; font: italic 900 clamp(26px, 3vw, 43px)/.95 var(--display); letter-spacing: -.01em; }
+.career-chapter-banner p { color: #b9ccdd; font-size: 11px; margin-top: 7px; }
+.career-bonus-bank { text-align: right; position: relative; z-index: 1; flex: none; }
+.career-bonus-bank small { display: block; color: #a6c0d4; font-size: 8px; letter-spacing: .13em; }
+.career-bonus-bank strong { display: block; font: italic 800 34px/1.2 var(--display); color: #ffdf6e; }
+.career-bonus-bank > span { display: block; font-size: 8px; color: #c5d4e5; letter-spacing: .04em; margin-top: 3px; }
+#stock-division .career-content {
+  display: grid; grid-template-columns: minmax(0, 1fr) 314px; align-items: start; flex: none;
+  gap: 14px; min-height: 0; overflow: visible; padding: 0; margin: 0;
+}
+#stock-division .career-event-browser { min-width: 0; border: 1px solid #809ec72e; background: #0a1423c4; }
+.career-map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border-bottom: 1px solid #7b9bc228; }
+.career-map-toolbar strong { display: block; font: italic 700 17px/1.1 var(--display); letter-spacing: .04em; }
+.career-map-toolbar > div > span { display: block; color: #8fa9c3; font-size: 9px; margin-top: 4px; }
+#stock-division .career-season-choice { margin: 0; display: block; }
+.career-map-toolbar .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+#stock-division .career-season-choice select { width: 105px; min-height: 32px; padding: 6px 8px; font-size: 10px; background: #18283b; border: 1px solid #7d9dc442; color: #dce9f7; }
+#stock-division #career-events {
+  display: block; position: relative; height: 365px; min-height: 365px; max-height: none;
+  padding: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: none; scrollbar-width: thin; scrollbar-color: #6a86a9 #0b1523;
+  background: radial-gradient(ellipse at 40% 48%, #26445745, transparent 66%), repeating-linear-gradient(0deg, transparent 0 34px, #94a6c405 35px 36px), repeating-linear-gradient(90deg, transparent 0 34px, #94a6c405 35px 36px);
+}
+.career-map-canvas { position: relative; width: 1920px; height: var(--career-map-height, 365px); }
+.career-connections { position: absolute; inset: 0; width: 1920px; height: var(--career-map-height, 365px); pointer-events: none; }
+.career-connections path { stroke: #48617f; stroke-width: 2; fill: none; stroke-linejoin: round; }
+.career-connections path[data-route='rush'], .career-connections path[data-route='skill'] { stroke: #a44d784f; stroke-dasharray: 6 5; }
+.career-connections path.is-open { stroke: #5ed7ff; stroke-width: 3; }
+.career-connections path[data-route]:not([data-route='main']).is-open { stroke: #ff4d93; }
+.career-connections path.is-cleared { stroke: #baff39; stroke-dasharray: none; }
+.career-lane { position: absolute; left: 26px; font: 700 9px/1 var(--body); letter-spacing: .15em; color: #7092b2; }
+.career-lane-rush, .career-lane-skill { color: #e27ca7; }
+#stock-division .career-card.career-node {
+  position: absolute; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch;
+  width: 148px; height: 110px; min-height: 110px; padding: 10px 12px; gap: 4px; border: 1px solid #7195bf80;
+  border-left: 3px solid #76cafa; border-radius: 0; transform: translate(-50%, -50%);
+  background: linear-gradient(130deg, #263d56, #182638); color: #f4f8ff; box-shadow: 0 6px 18px #03071066; text-align: left;
+}
+#stock-division .career-node-top { display: flex; align-items: center; justify-content: space-between; }
+#stock-division .career-node-top > b { font: italic 800 21px/1 var(--display); color: #76dbff; }
+#stock-division .career-node-top > i { font-size: 11px; font-style: normal; color: #76dbff; }
+#stock-division .career-node > strong { font: italic 700 17px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; white-space: normal; overflow-wrap: normal; }
+#stock-division .career-node .career-state { margin: 0; font-size: 8px; letter-spacing: .06em; line-height: 1.2; color: #a6c0d8; }
+#stock-division .career-node-bottom { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
+#stock-division .career-node .career-stars { position: static; font-size: 10px; color: #bdd2e7; letter-spacing: .08em; line-height: 1; }
+#stock-division .career-node .career-node-purse { color: #ffdc74; font-size: 9px; margin: 0; letter-spacing: 0; font-weight: 700; }
+#stock-division .career-node-bonus { border-color: #e55e9670; border-left-color: #ff4d93; background: linear-gradient(125deg, #402b48, #201e34); }
+#stock-division .career-node-bonus .career-node-top :is(b,i) { color: #ff83b4; }
+#stock-division .career-node.is-locked { background: #162235; border-color: #40516a; border-left-color: #40516a; box-shadow: none; color: #a3b4cb; }
+#stock-division .career-node.is-locked .career-node-top :is(b,i) { color: #6d83a0; }
+#stock-division .career-node.is-locked .career-node-purse { color: #aa9973; }
+#stock-division .career-node.is-cleared { border-left-color: #baff39; }
+#stock-division .career-node.is-cleared .career-state, #stock-division .career-node.is-cleared .career-stars { color: #c7f393; }
+#stock-division .career-node[aria-pressed='true'] { background: #ecf5fc; border-color: white; border-left-color: var(--chapter-accent); color: #101f33; box-shadow: 0 0 0 3px #b9e7ff20, 0 8px 25px #0007; }
+#stock-division .career-node[aria-pressed='true'] .career-node-top :is(b,i), #stock-division .career-node[aria-pressed='true'] .career-state, #stock-division .career-node[aria-pressed='true'] .career-stars { color: #335471; }
+#stock-division .career-node[aria-pressed='true'] .career-node-purse { color: #806116; }
+#stock-division .career-node[aria-pressed='true'] > strong { color: #101f33; }
+#stock-division .career-node:hover { outline: 1px solid #d8efff; outline-offset: 2px; }
+.career-map-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border-top: 1px solid #7194b82c; }
+.career-map-key, .career-map-footer > div:last-child { display: flex; align-items: center; gap: 12px; font-size: 8px; letter-spacing: .04em; color: #91abc4; }
+.career-map-key > span { display: flex; align-items: center; gap: 5px; }
+.career-map-key i { width: 6px; height: 6px; display: block; background: #62d5ff; transform: rotate(45deg); }
+.career-map-key > span:nth-child(2) i { background: #ff4d93; }.career-map-key > span:nth-child(3) i { background: #baff39; }
+.career-map-footer button { color: #d3e9ff; background: #1f3349; border: 1px solid #7b9cc84f; width: 30px; height: 28px; }
+.career-map-footer button:disabled { opacity: .25; }
+.career-chapter-completion { padding: 7px 16px 12px; font-size: 9px; color: #9fb5ca; letter-spacing: .05em; }
+.career-chapter-completion > div { height: 3px; background: #526b8b40; margin-top: 9px; }
+.career-chapter-completion i { display: block; background: var(--chapter-accent); height: 100%; }
+#stock-division .career-details { position: sticky; top: 0; margin: 0; padding: 0; background: #152337; border: 1px solid #759ac849; overflow: visible; scrollbar-gutter: auto; }
+#stock-division .career-details-toggle { padding: 14px 16px; background: #182a40; border: 0; border-top: 3px solid var(--chapter-accent); gap: 7px; }
+#stock-division .career-details-toggle h3 { font: italic 800 28px/1 var(--display); color: white; }
+#stock-division .career-details-toggle .eyebrow { font-size: 8px; color: #98b3d0; letter-spacing: .1em; }
+#stock-division .career-details-toggle::after { font-size: 20px; }
+.career-event-art { position: relative; height: 111px; overflow: hidden; background: linear-gradient(0deg, #0b1829, #0a1b2e00 65%), url('./assets/race-stock.webp') center 52% / cover; }
+.career-event-art[data-route='rush'] { background-image: linear-gradient(0deg, #0b1829, #0a1b2e22 65%), url('./assets/race-endurance.webp'); }
+.career-event-art[data-route='skill'] { background-image: linear-gradient(0deg, #0b1829, #0a1b2e22 65%), url('./assets/race-purist.webp'); }
+.career-event-art > span { position: absolute; bottom: 11px; left: 16px; font: italic 700 19px/1 var(--display); text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+.career-event-art > b { position: absolute; top: 10px; left: 14px; padding: 4px 7px; font-size: 8px; letter-spacing: .08em; background: #0b152ce8; color: white; }
+#career-track-outline { position: absolute; width: 80px; height: 60px; right: 8px; bottom: 5px; filter: drop-shadow(0 1px 2px #001); }
+#career-track-outline .track-diagram { width: 100%; height: 100%; position: static; stroke: #d7f9ff; fill: none; stroke-width: 2; opacity: .9; }
+#career-track-outline circle { fill: var(--chapter-accent); stroke: none; }
+.career-payout { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 14px 0; padding: 10px 12px; background: #263444; border-left: 2px solid #ffcf63; }
+.career-payout small { font-size: 8px; color: #c5d0da; max-width: 65px; line-height: 1.4; letter-spacing: .08em; }
+.career-payout strong { font: italic 800 28px/1 var(--display); color: #ffdb70; white-space: nowrap; }
+#stock-division .career-preview { padding: 12px 16px 0; background: none; }
+#stock-division .career-preview > strong { font-size: 11px; line-height: 1.55; font-weight: 600; color: #e1eaf5; }
+#stock-division .career-preview > p { color: #93adc6; font-size: 10px; line-height: 1.6; margin: 8px 0; }
+#stock-division .career-preview #career-prize { color: #e2c986; }
+.career-lock-reason { background: #503044; padding: 10px 16px; margin: 10px 14px 0; border-left: 2px solid #ff75a6; font-size: 11px; color: #ffd3e4; }
+#stock-division .career-progress { margin: 9px 16px; font-size: 8px; line-height: 1.6; color: #8fa7c1; }
+#stock-division .tour-board { margin: 8px 16px; font-size: 9px; }
+#stock-division .career-launch { position: static; display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; border-top: 1px solid #a7c8e12b; background: #122034; }
+#stock-division .career-launch .action { min-height: 43px; padding: 10px 8px; font: italic 800 23px/1 var(--display); border-radius: 0; background: var(--chapter-accent); color: #13212b; border: none; }
+#stock-division .career-launch .action:disabled { background: #3c4c61; color: #95a9c0; opacity: 1; }
+#stock-division .career-launch #start-weekend { min-height: 31px; background: #253c55; color: #d4e5f3; font-size: 13px; }
+#stock-division .career-launch .career-reset { order: 3; min-height: 24px; font: 600 8px/1.4 var(--body); color: #92a5bb; background: transparent; }
+#stock-division .career-launch .objective-choice { order: 1; padding: 0; margin: 4px 0; gap: 6px; background: none; font-size: 8px; line-height: 1.5; color: #a9bed3; }
+#stock-division .career-launch .objective-choice select { font-size: 10px; padding: 6px 8px; min-height: 32px; background: #1c3048; border-color: #729bc04a; }
+#stock-division .career-launch .objective-choice small { display: none; }
+@media (min-width: 701px) and (min-height: 541px) and (max-height: 850px) {
+  .garage-panel[data-pane='career'][data-race-view='stock'] { top: 88px; padding: 9px 20px 12px; }
+  .garage-panel[data-race-view='stock'] .race-hub-heading { margin-bottom: 7px; }
+  .garage-panel[data-race-view='stock'] .race-hub-heading .garage-title { font-size: 24px; }
+  #career-pane > #stock-division { gap: 8px; }
+  .career-chapters > button { min-height: 43px; padding-block: 7px; }
+  .career-chapters b { font-size: 25px; }.career-chapters strong { font-size: 13px; }.career-chapters small { font-size: 7px; margin-bottom: 3px; }
+  .career-chapter-banner { min-height: 73px; padding: 10px 18px; }
+  .career-chapter-banner h3 { font-size: 32px; }.career-chapter-banner p { margin-top: 4px; font-size: 9px; }
+  .career-bonus-bank strong { font-size: 29px; }.career-bonus-bank > span { font-size: 7px; }
+  .career-map-toolbar { padding: 9px 13px; }.career-map-toolbar strong { font-size: 15px; }
+  #stock-division #career-events { --career-map-height: 285px; height: 285px; min-height: 285px; }
+  #stock-division .career-card.career-node { height: 83px; min-height: 83px; padding: 6px 10px; gap: 2px; }
+  #stock-division .career-node > strong { font-size: 14px; }.career-node .career-node-top > b { font-size: 18px; }
+  #stock-division .career-node .career-state { font-size: 7px; }.career-lane { font-size: 7px; }
+  .career-map-footer { padding-block: 6px; }.career-chapter-completion { padding-block: 4px 9px; }
+  .career-chapter-completion > div { margin-top: 6px; }
+  #stock-division .career-details { max-height: 424px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  #stock-division .career-details-toggle { padding: 10px 14px; }#stock-division .career-details-toggle h3 { font-size: 25px; }
+  .career-event-art { height: 85px; }
+  .career-payout { margin-top: 9px; padding: 9px 10px; }.career-payout strong { font-size: 26px; }
+  #stock-division .career-preview { padding-top: 8px; }#stock-division .career-preview > p { margin-block: 6px; }
+  #stock-division .career-launch { padding-top: 8px; }
+}
+@media (min-width: 1100px) and (min-height: 760px) {
+  #stock-division .career-content { grid-template-columns: minmax(0, 1fr) 318px; }
+}
+@media (max-width: 1000px) {
+  .career-chapters > button { padding: 8px; gap: 7px; }
+  .career-chapters strong { font-size: 12px; }.career-chapters b { font-size: 24px; }
+  #stock-division .career-content { grid-template-columns: minmax(0, 1fr) 280px; gap: 10px; }
+  .career-map-footer > div:last-child > span { display: none; }
+  .career-map-toolbar > div > span { max-width: 230px; line-height: 1.4; }
+}
+@media (max-width: 700px) {
+  .garage-panel[data-pane='career'][data-race-view='stock'] { top: 122px; padding: 10px 0 14px; }
+  .garage-panel[data-race-view='stock'] #career-pane { padding: 0 3px; }
+  .garage-panel[data-race-view='stock'] .race-hub-heading { margin: 0 0 10px; gap: 10px; }
+  .garage-panel[data-race-view='stock'] .race-hub-heading .garage-title { font-size: 26px; }
+  .garage-panel[data-race-view='stock'] .race-back { font-size: 9px; }
+  #career-pane > #stock-division { gap: 10px; }
+  .career-chapters { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .career-chapters > button { flex: 0 0 144px; min-height: 53px; }
+  .career-chapters strong { font-size: 14px; }.career-chapters b { font-size: 28px; }
+  .career-chapter-banner { padding: 14px 12px; min-height: 105px; align-items: flex-start; gap: 8px; }
+  .career-chapter-banner h3 { font-size: 29px; max-width: 190px; }.career-chapter-banner p { font-size: 9px; max-width: 175px; line-height: 1.5; }
+  .career-bonus-bank { max-width: 126px; padding-top: 2px; }.career-bonus-bank strong { font-size: 27px; white-space: nowrap; }.career-bonus-bank small { font-size: 7px; line-height: 1.5; }.career-bonus-bank > span { font-size: 7px; line-height: 1.5; }
+  #stock-division .career-content { display: flex; flex-direction: column; flex: none; overflow: visible; gap: 12px; }
+  #stock-division .career-event-browser, #stock-division .career-details { width: 100%; flex: none; order: 0; }
+  #stock-division .career-details { position: static; }
+  .career-map-toolbar { padding: 12px 10px; }.career-map-toolbar strong { font-size: 15px; }.career-map-toolbar > div > span { font-size: 8px; max-width: 180px; line-height: 1.5; }
+  #stock-division .career-season-choice select { width: 96px; min-height: 36px; }
+  .career-map-footer { padding: 9px; }.career-map-key { font-size: 7px; gap: 9px; }.career-map-footer > div:last-child { gap: 5px; }
+  .career-map-footer button { width: 30px; height: 30px; }
+  #stock-division .career-details-toggle h3 { font-size: 29px; }
+  .career-event-art { height: 150px; }.career-payout strong { font-size: 34px; }
+  #stock-division .career-preview > strong { font-size: 12px; }#stock-division .career-preview > p { font-size: 11px; }
+  #stock-division > .career-management { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 8px; }
+  #stock-division .career-launch .action { min-height: 48px; }
+}
+@media (max-height: 540px) and (min-width: 701px) {
+  .garage-panel[data-pane='career'][data-race-view='stock'] { top: 72px; padding: 8px 12px; }
+  .career-chapter-banner { min-height: 88px; padding: 12px 18px; }
+  .career-chapter-banner h3 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .career-node { transition: border-color .15s, box-shadow .15s; }
+}

@@ -46,6 +46,18 @@ export class Circuit {
   constructor(course) {
     this.course = course;
     this.weather = WEATHER[course.weather];
+    if (course.drag) {
+      this.open = true;
+      this.start = -60;
+      this.end = 750;
+      this.length = this.end - this.start;
+      this.step = 1;
+      this.radius = 750;
+      this.samples = Array.from({length: this.length + 1}, (_, i) => ({
+        x: this.start + i, z: 0, tx: 1, tz: 0, curve: 0,
+      }));
+      return;
+    }
     const curve = new CatmullRomCurve3(course.points.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal');
     curve.arcLengthDivisions = 8192;
     this.length = curve.getLength();
@@ -86,10 +98,15 @@ export class Circuit {
   }
 
   atIndex(index) {
+    if (this.open) return this.samples[clamp(index, 0, this.samples.length - 1)];
     return this.samples[wrap(index, this.samples.length)];
   }
 
   sample(distance, lane = 0) {
+    if (this.open) {
+      const s = clamp(distance, this.start, this.end);
+      return {s, lane, tx:1, tz:0, nx:0, nz:1, curve:0, x:s, y:0, z:lane};
+    }
     const s = wrap(distance, this.length);
     const index = s / this.step;
     const a = this.samples[Math.floor(index)];
@@ -107,6 +124,10 @@ export class Circuit {
   }
 
   project(x, z, hint) {
+    if (this.open) {
+      const p = this.sample(x, z);
+      return {...p, offset: Math.hypot(x-p.x, z)};
+    }
     const search = (index) => {
       const a = this.atIndex(index);
       const fraction = clamp(((x - a.x) * a.dx + (z - a.z) * a.dz) / a.segmentSq, 0, 1);
@@ -154,7 +175,14 @@ export class Circuit {
     return clamp(-curve * (this.course.banking ?? 11.7), -0.195, 0.195);
   }
 
+  bridgeHeight(s) {
+    const bridge=this.course.bridge,lap=wrap(s,this.length)/this.length;
+    return bridge&&lap>bridge.since&&lap<bridge.until
+      ? bridge.height*Math.sin(Math.PI*(lap-bridge.since)/(bridge.until-bridge.since))**2:0;
+  }
+
   height(s, lane, curve) {
+    if (this.open) return 0;
     const lap = s / this.length;
     const phase = this.course.terrainPhase;
     const grade = (this.course.relief ?? 1) * (9.2 * Math.sin(TAU * lap * 2 + phase) + 4.3 * Math.sin(TAU * lap * 5 + 0.5)
@@ -177,7 +205,9 @@ export class Circuit {
     const rutOffset = Math.abs(Math.abs(lane + Math.sin(s * 0.055) * 0.34) - 2.05);
     const rut = ruts * (1 - smoothstep(0.22, 0.85, rutOffset)) * (0.033 + Math.sin(s * 0.29) * 0.022);
     const crown = -Math.min(Math.abs(lane), GRAVEL_EDGE) * 0.011;
-    return grade + bank * clamp(lane, -GRAVEL_EDGE, GRAVEL_EDGE) + crown + roughness * waves - rut - verge * 0.21;
+    const jump=this.course.jump;
+    const ramp=jump&&lap>=jump.since&&lap<jump.until ? jump.height*Math.sin(Math.PI*(lap-jump.since)/(jump.until-jump.since)) : 0;
+    return grade + bank * clamp(lane, -GRAVEL_EDGE, GRAVEL_EDGE) + crown + roughness * waves - rut - verge * 0.21 + ramp + this.bridgeHeight(s);
   }
 
   groundHeight(x, z, closest = this.project(x, z)) {
@@ -189,7 +219,7 @@ export class Circuit {
     const natural = this.course.weather === 'coast' ? mix(upland, -18, smoothstep(667, 785, -x)) : upland;
     if (!closest || closest.offset > TRACK_EDGE + 18) return natural;
     const edge = clamp(closest.lane, -TRACK_EDGE, TRACK_EDGE);
-    const height = this.height(closest.s, edge, closest.curve) - 0.58;
+    const height = this.height(closest.s, edge, closest.curve) - this.bridgeHeight(closest.s) - 0.58;
     return mix(height, natural, smoothstep(TRACK_EDGE - 0.5, TRACK_EDGE + 18, closest.offset));
   }
 }

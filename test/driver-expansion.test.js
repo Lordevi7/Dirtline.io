@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CAR_BODIES, setBody } from '../src/bodies.js';
+import { CAR_BODIES, bodyUnlocked, setBody } from '../src/bodies.js';
 import { applySponsorResult, claimMilestone, MILESTONES, milestoneState, selectContract } from '../src/driver-progress.js';
 import { EVENTS, normalizeProfile, resetCareerProgress, vehicleTune } from '../src/profile.js';
 import { puristEligibility } from '../src/purist.js';
@@ -18,7 +18,7 @@ test('old saves gain safe body/contract/milestone defaults without resetting inv
   assert.equal(migrated.activeContract, null); assert.deepEqual(normalizeProfile(migrated), migrated);
 });
 test('body purchases charge once, reject missing credits, preserve tune and Purist legality', () => {
-  const profile = normalizeProfile({ credits: 4500, owned: { handling: 2 }, equipped: { handling: 2 } });
+  const profile = normalizeProfile({ bodyPurchaseVersion: 1, claimedMilestones: ['season-1'], credits: 10_000, owned: { handling: 2 }, equipped: { handling: 2 } });
   const tune = vehicleTune(profile.equipped, profile.engineType), eligible = puristEligibility(profile);
   assert.equal(setBody(profile, 'coupe'), false); assert.equal(setBody(profile, 'missing'), false);
   assert.equal(setBody(profile, 'fastback'), true); assert.equal(profile.credits, 0);
@@ -28,6 +28,56 @@ test('body purchases charge once, reject missing credits, preserve tune and Puri
   assert.equal(normalizeProfile({ body: 'coupe', ownedBodies: ['bad'] }).body, 'stock');
   assert.equal(CAR_BODIES.length, 4);
 });
+test('each body requires its season unlock and exact purchase price, including across reloads', () => {
+  const expected = [['fastback', 'season-1', 10_000], ['coupe', 'season-4', 30_000], ['ravager', 'season-6', 50_000]];
+  for (const [id, milestoneId, price] of expected) {
+    assert.equal(CAR_BODIES.find(body => body.id === id).price, price);
+    const milestone = MILESTONES.find(m => m.id === milestoneId);
+    let profile = cleared(60); profile.credits = 100_000;
+    const before = JSON.stringify(profile);
+    assert.equal(bodyUnlocked(profile, id), false);
+    assert.equal(setBody(profile, id), false, 'even a cleared season needs its milestone claimed');
+    assert.equal(JSON.stringify(profile), before);
+    const reward = claimMilestone(profile, milestoneId, EVENTS);
+    assert.equal(reward.bodyUnlocked, id);
+    assert.equal(profile.credits, 100_000 + milestone.credits);
+    assert.equal(profile.ownedBodies.includes(id), false, 'claiming unlocks purchase without granting ownership');
+    profile.credits = price - 1;
+    profile = normalizeProfile(JSON.parse(JSON.stringify(profile)));
+    assert.equal(bodyUnlocked(profile, id), true);
+    assert.equal(profile.ownedBodies.includes(id), false, 'reload must not grant an unlocked body');
+    const short = JSON.stringify(profile);
+    assert.equal(setBody(profile, id), false);
+    assert.equal(JSON.stringify(profile), short);
+    profile.credits = price;
+    assert.equal(setBody(profile, id), true);
+    assert.equal(profile.credits, 0);
+    assert.equal(profile.body, id);
+    profile = normalizeProfile(JSON.parse(JSON.stringify(profile)));
+    assert.equal(setBody(profile, 'stock'), true);
+    assert.equal(setBody(profile, id), true);
+    assert.equal(profile.credits, 0);
+    assert.equal(claimMilestone(profile, milestoneId, EVENTS), null);
+  }
+  const fresh = normalizeProfile({ credits: 100_000 });
+  for (const [id] of expected) assert.equal(setBody(fresh, id), false, 'money alone cannot bypass Career');
+  assert.deepEqual(fresh.ownedBodies, ['stock']);
+  assert.equal(fresh.credits, 100_000);
+});
+test('legacy purchased and awarded bodies remain owned and refit freely without new milestones', () => {
+  for (const id of ['fastback', 'coupe', 'ravager']) {
+    const spec = CAR_BODIES.find(body => body.id === id);
+    for (const legacy of [{ ownedBodies: ['stock', id] }, { claimedMilestones: [spec.milestoneId] }]) {
+      const profile = normalizeProfile({ ...legacy, body: id, credits: 1234 });
+      assert.equal(profile.body, id);
+      assert.ok(profile.ownedBodies.includes(id));
+      assert.equal(setBody(profile, 'stock'), true);
+      assert.equal(setBody(profile, id), true);
+      assert.equal(profile.credits, 1234);
+      assert.deepEqual(normalizeProfile(JSON.parse(JSON.stringify(profile))), profile);
+    }
+  }
+});
 test('milestones require all ten goals in their own season and pay once across reloads', () => {
   const profile = cleared(9), milestone = MILESTONES[0];
   assert.equal(claimMilestone(profile, milestone.id, EVENTS), null);
@@ -35,31 +85,34 @@ test('milestones require all ten goals in their own season and pay once across r
   assert.equal(milestoneState(profile, milestone, EVENTS).value, 9);
   profile.records[9].rank = 1;
   const reward = claimMilestone(profile, milestone.id, EVENTS);
-  assert.equal(reward.bodyAwarded, 'fastback'); assert.equal(profile.credits, 1000);
+  assert.equal(reward.bodyUnlocked, 'fastback'); assert.equal(profile.credits, 1000);
   assert.equal(claimMilestone(profile, milestone.id, EVENTS), null);
   const loaded = normalizeProfile(profile); assert.equal(claimMilestone(loaded, milestone.id, EVENTS), null);
-  assert.equal(loaded.credits, 1000); assert.ok(loaded.ownedBodies.includes('fastback'));
+  assert.equal(loaded.credits, 1000); assert.equal(bodyUnlocked(loaded, 'fastback'), true); assert.equal(loaded.ownedBodies.includes('fastback'), false);
 });
 test('star rewards count unique bits and an already-owned body does not duplicate or replace credits', () => {
   const profile = cleared(10); profile.ownedBodies.push('fastback');
   const reward = claimMilestone(profile, 'season-1', EVENTS);
-  assert.equal(reward.bodyAwarded, null); assert.equal(profile.credits, 1000);
+  assert.equal(reward.bodyUnlocked, null); assert.equal(profile.credits, 1000);
   assert.ok(claimMilestone(profile, 'stars-30', EVENTS)); assert.equal(profile.credits, 2500);
   assert.equal(claimMilestone(profile, 'stars-90', EVENTS), null); assert.equal(claimMilestone(profile, 'unknown', EVENTS), null);
 });
-test('Career reset preserves earned bodies, claims and sponsor progress without permitting reward farming', () => {
+test('Career reset preserves purchased bodies, unpurchased unlocks, claims and sponsor progress', () => {
   const profile = cleared(60);
   claimMilestone(profile, 'season-1', EVENTS); claimMilestone(profile, 'season-4', EVENTS);
+  profile.credits = 30_000; assert.equal(setBody(profile, 'coupe'), true);
   selectContract(profile, 'finish'); applySponsorResult(profile, result());
   const credits = profile.credits; resetCareerProgress(profile);
   assert.equal(profile.credits, credits); assert.equal(profile.contracts.finish, 1);
   assert.ok(profile.ownedBodies.includes('coupe')); assert.ok(profile.claimedMilestones.includes('season-1'));
   assert.equal(claimMilestone(profile, 'season-1', EVENTS), null);
   const loaded = normalizeProfile(profile); assert.deepEqual(loaded.claimedMilestones, profile.claimedMilestones);
+  assert.equal(bodyUnlocked(loaded, 'fastback'), true); assert.equal(loaded.ownedBodies.includes('fastback'), false);
+  loaded.credits = 10_000; assert.equal(setBody(loaded, 'fastback'), true); assert.equal(loaded.credits, 0);
 });
 test('one active sponsor advances only eligible completed solo races and pays automatically once', () => {
   let profile = normalizeProfile(null); assert.equal(selectContract(profile, 'finish'), true);
-  for (const extra of [{ qualifying: true }, { multiplayer: true }, { finished: false }, { contract: 'win' }, { rank: 0 }]) assert.equal(applySponsorResult(profile, result(extra)), null);
+  for (const extra of [{ qualifying: true }, { finished: false }, { contract: 'win' }, { rank: 0 }]) assert.equal(applySponsorResult(profile, result(extra)), null);
   assert.equal(profile.contracts.finish, 0);
   assert.equal(applySponsorResult(profile, result()).paid, false);
   profile = normalizeProfile(profile); assert.equal(profile.contracts.finish, 1);

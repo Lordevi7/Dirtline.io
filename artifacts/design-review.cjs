@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
   await context.route('**/main.js*', async (route) => {
     const response = await route.fetch(), source = await response.text();
     await route.fulfill({ response, body: source.replace('startButton.disabled = false;',
-      'globalThis.__designQA = { get race() { return race; }, get session() { return multiplayer.session; }, camera, views, chase, renderer }; startButton.disabled = false;') });
+      'globalThis.__designQA = { get race() { return race; }, camera, views, chase, renderer }; startButton.disabled = false;') });
   });
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.stack));
@@ -53,13 +53,6 @@ const assert = require('node:assert/strict');
     await page.locator('.paint-swatch').nth(2).click();
     await page.fill('#car-number', '84'); await page.click('#number-form button');
     assert.equal(await page.locator('#caption-number').textContent(), '84');
-    await page.click('#multiplayer-open');
-    await page.screenshot({ path: 'artifacts/design-multiplayer.png' });
-    await page.click('#join-friend');
-    await page.fill('#join-room-code', 'ab2cd');
-    assert.equal(await page.locator('#join-room-code').inputValue(), 'AB2CD');
-    await page.screenshot({ path: 'artifacts/design-join.png' });
-    await page.click('#multiplayer-close');
     await page.click('[data-garage="quick"]');
     await page.click('#start-race');
     const lens = await page.evaluate(() => {
@@ -94,8 +87,6 @@ const assert = require('node:assert/strict');
       await page.screenshot({ path: `artifacts/design-mobile-${tab}.png` });
       if (tab === 'career') { const box = await page.locator('#start-career').boundingBox(); assert.ok(box.y + box.height < 844); }
     }
-    await page.click('#multiplayer-open');
-    await page.screenshot({ path: 'artifacts/design-mobile-multiplayer.png' });
     assert.deepEqual(errors, []);
     report.push({ check: 'menu navigation, all 12 circuits, cosmetics, engine affordability, solo manual gears, pause and return', passed: true });
   } finally {

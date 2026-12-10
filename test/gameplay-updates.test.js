@@ -13,7 +13,7 @@ function straightRace(tune = vehicleTune(), surface = 'asphalt') {
   const sample = (distance, lane = 0) => ({ s: wrap(distance, 20_000), lane,
     x: lane, y: 0, z: -wrap(distance, 20_000), tx: 0, tz: -1, nx: 1, nz: 0, curve: 0 });
   const track = { length: 20_000, course: { weather: 'clear' }, weather: {}, sample,
-    project: (x, z) => sample(-z, x), surfaceAt: () => surface };
+    project: (x, z) => sample(-z, x), surfaceAt: () => surface, bankAt: () => 0 };
   const race = makeRace(track, { tune, drivers: [{ ...DRIVERS[0], lane: 0, row: 0 }] });
   const point = sample(100);
   Object.assign(race.player, { point, x: point.x, z: point.z, yaw: heading(point.tx, point.tz),
@@ -200,7 +200,6 @@ test('wall and car collisions retain impact feedback without accumulating damage
   other.point = collision.track.project(other.x, other.z);
   Object.assign(collision.player, { yaw: -Math.PI / 2, vx: 25, speed: 25 });
   collision.cars.push(other);
-  collision.inputsByIndex = [forward, coast];
   stepRace(collision, forward);
   assert.ok(collision.cars.every((car) => car.impact > 0));
   assert.ok(collision.cars.every((car) => car.damage === 0));

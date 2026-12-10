@@ -6,6 +6,7 @@ export const TORQUE_PER_DRIVE_UNIT = 20;
 export const ENGINES = {
   inline: {
     name: 'Inline', price: 0, layout: 'Turbo inline-4 · RWD', color: '#9be5ff',
+    factoryTurbo:true,
     detail: 'A sharp throttle and a popping launch limiter. Clean initial bite turns into a hard boost surge midway through first.',
     tip: 'Stage the revs, then short-shift or lift if the turbo breaks traction on a tight exit.',
     idle: 1290, staged: 6650, redline: 9250, gears: [15.4, 24.7, 35.5, 47.8, 64.0], shiftAt: 0.94, shiftDelay: 0.10,
@@ -14,7 +15,7 @@ export const ENGINES = {
     turboGain: 1, spool: 14, surge: 3.4, vibration: 0.003,
   },
   v: {
-    name: 'V Series', price: 8_000, layout: 'Cross-plane V8 · RWD', color: '#ff9270',
+    name: 'V Series', price: 65_000, layout: 'Cross-plane V8 · RWD', color: '#ff9270',
     detail: 'A deep-chested V8 with immediate torque, strong straight-line pull and easy rear wheelspin on a full-throttle launch.',
     tip: 'Use Shift to stage the clutch. Let it engage while feathering W for cleaner rear grip.',
     idle: 950, staged: 4800, redline: 8450, gears: [16.8, 26.6, 38.2, 51.0, 65.5], shiftAt: 0.92, shiftDelay: 0.16,
@@ -23,7 +24,8 @@ export const ENGINES = {
     turboGain: 0.82, spool: 8.5, surge: 0, vibration: 0.012,
   },
   w: {
-    name: 'W Series', price: 10_000, layout: 'Triple-bank W · AWD', color: '#e9c36f', awd: true,
+    name: 'W Series', price: 75_000, layout: 'Triple-bank W · AWD', color: '#e9c36f', awd: true,
+    factoryTurbo:true,
     detail: 'A heavy, high-boost W engine. Launch control squats the chassis and feeds all four wheels before the long top-end pull.',
     tip: 'Full throttle works well at launch. Brake earlier for tight turns to account for the extra weight.',
     idle: 920, staged: 5700, redline: 8650, gears: [17.8, 28.4, 40.0, 53.5, 66.5], shiftAt: 0.94, shiftDelay: 0.088,
@@ -32,7 +34,7 @@ export const ENGINES = {
     turboGain: 1.48, spool: 6.7, surge: 0, vibration: 0.006,
   },
   flat: {
-    name: 'Flat', price: 9_000, layout: 'Boxer flat-six · RWD', color: '#b2ef82',
+    name: 'Flat', price: 50_000, layout: 'Boxer flat-six · RWD', color: '#b2ef82',
     detail: 'A low boxer that puts power down cleanly, keeps body roll low and rotates crisply into tight corners.',
     tip: 'Stay smooth on the throttle through corner entry. This setup gives up top speed for balance.',
     idle: 1100, staged: 5400, redline: 8900, gears: [15.0, 24.4, 34.3, 46.2, 63.2], shiftAt: 0.93, shiftDelay: 0.12,
@@ -41,7 +43,7 @@ export const ENGINES = {
     turboGain: 0.77, spool: 9.6, surge: 0, vibration: 0.003,
   },
   rotary: {
-    name: 'Rotary', price: 11_000, layout: 'Twin rotor · RWD', color: '#dfa7fc',
+    name: 'Rotary', price: 55_000, layout: 'Twin rotor · RWD', color: '#dfa7fc',
     detail: 'Light and quick to rev, with an uneven idle and a screaming top end. Low-RPM launches bog; high revs wake it up.',
     tip: 'Hold Shift + W on the grid and release Shift on green. In manual, take it close to redline before shifting.',
     idle: 1770, staged: 10300, redline: 11800, gears: [13.9, 21.0, 30.1, 41.0, 53.8, 65.2], shiftAt: 0.97, shiftDelay: 0.075,
@@ -52,6 +54,15 @@ export const ENGINES = {
 };
 
 export const DEFAULT_ENGINE = 'inline';
+
+// Gauge limits describe the engine, rather than a generic percentage dial.
+const REDLINES={inline:[7000,6500],v:[7500,7000],w:[6500,6500],flat:[7500,7000],rotary:[9000,9000]};
+export function rpmSpecification(id,boosted=false) {
+  const redline=(REDLINES[id]??REDLINES.inline)[Number(boosted)];
+  return {idle:1000,redline,staged:redline*(id==='rotary'?.91:.76),gaugeMax:redline>8000?10000:8000,
+    midrange:id==='rotary'?[4500,6800]:boosted?[1750,4000]:[2500,4500]};
+}
+for(const [id,engine] of Object.entries(ENGINES))Object.assign(engine,rpmSpecification(id,engine.factoryTurbo===true));
 
 export const engineChoice = (id) => Object.hasOwn(ENGINES, id) ? id : DEFAULT_ENGINE;
 
@@ -82,9 +93,11 @@ function requestedGear(power, engine, input, speed) {
   return gear;
 }
 
-function torqueBand(engine, rev) {
+function torqueBand(engine, rpm) {
   const [low, mid, high] = engine.band;
-  return rev < 0.54 ? mix(low, mid, rev / 0.54) : mix(mid, high, (rev - 0.54) / 0.46);
+  const [start,end]=engine.midrange??[engine.redline*.25,engine.redline*.55];
+  return rpm<start?mix(low,mid,(rpm-engine.idle)/Math.max(1,start-engine.idle))
+    :rpm<=end?mid:mix(mid,high,(rpm-end)/Math.max(1,engine.redline-end));
 }
 
 // Estimated peak mechanical horsepower at full load. Use the same torque band
@@ -95,7 +108,7 @@ export function peakHorsepower(tune) {
   let peak = 0;
   for (let step = 0; step <= 100; step++) {
     const rev = step / 100, rpm = engine.idle + (engine.redline - engine.idle) * rev;
-    peak = Math.max(peak, torque * torqueBand(engine, rev) * rpm / 7120.909);
+    peak = Math.max(peak, torque * torqueBand(engine, rpm) * rpm / 7120.909);
   }
   return Math.round(peak);
 }
@@ -109,6 +122,8 @@ export function updatePowertrain(car, input, speed, dt) {
   if (power.shiftTime === 0) {
     const gear = requestedGear(power, engine, input, Math.max(0, speed));
     if (gear !== power.gear) {
+      power.lastShift = Math.sign(gear-power.gear);
+      power.shiftSerial = (power.shiftSerial || 0) + 1;
       power.gear = gear;
       power.shiftTime = engine.shiftDelay;
     }
@@ -130,5 +145,5 @@ export function updatePowertrain(car, input, speed, dt) {
   const bog = power.manual && power.gear > 1 ? mix(0.53, 1, smoothstep(0.05, 0.37, ratio)) : 1;
   const cut = 1 - smoothstep(0.973, 1.035, ratio) * 0.985;
   const stagedPull = engine.id === 'rotary' && power.gear === 1 ? 0.37 * smoothstep(0.65, 0.85, rev) * (1 - smoothstep(4, 10, speedAbs)) : 0;
-  return power.throttle * (torqueBand(engine, rev) + stagedPull) * bog * cut * power.coupling * (power.shiftTime > 0 ? 0.16 : 1);
+  return power.throttle * (torqueBand(engine, power.rpm) + stagedPull) * bog * cut * power.coupling * (power.shiftTime > 0 && !(tune.body === 'coupe' && car.ability?.active > 0) ? 0.16 : 1);
 }

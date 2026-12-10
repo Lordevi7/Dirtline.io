@@ -1,0 +1,36 @@
+model_provider = "OpenAI"
+model = "gpt-6.1-sol"
+review_model = "gpt-6.1-sol"
+web_search = "live"
+model_reasoning_effort = "xhigh"
+
+[sandbox_workspace_write]
+network_access = true
+
+[model_providers.OpenAI]
+name = "OpenAI"
+base_url = "https://api.xingchiapi.com/v1"
+model_catalog_url = "https://api.xingchiapi.com/v1/models"
+wire_api = "responses"
+supports_websockets = true
+requires_openai_auth = false
+experimental_bearer_token = "YOUR_XINGCHI_API_KEY"
+http_headers = { "x-openai-actor-authorization" = "local-image-extension" }
+
+[features]
+api_key_model_discovery = true
+image_generation = true
+responses_websockets_v2 = true
+goals = true
+
+[tui]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-6.1-sol" = 4
+
+[projects.'c:\users\student']
+trust_level = "trusted"
+
+[windows]
+sandbox = "unelevated"

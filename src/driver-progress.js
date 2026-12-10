@@ -34,9 +34,8 @@ export function claimMilestone(profile, id, events) {
   if (!state.ready || state.claimed) return null;
   profile.claimedMilestones.push(id);
   profile.credits += milestone.credits;
-  const bodyAwarded = milestone.body && !profile.ownedBodies.includes(milestone.body) ? milestone.body : null;
-  if (bodyAwarded) profile.ownedBodies.push(bodyAwarded);
-  return { ...milestone, bodyAwarded };
+  const bodyUnlocked = milestone.body && !profile.ownedBodies.includes(milestone.body) ? milestone.body : null;
+  return { ...milestone, bodyUnlocked };
 }
 export function selectContract(profile, id) {
   if (id === null) { profile.activeContract = null; return true; }
@@ -45,7 +44,7 @@ export function selectContract(profile, id) {
   return true;
 }
 export function applySponsorResult(profile, result) {
-  if (result.qualifying || result.multiplayer || !result.finished || !Number.isInteger(result.rank) || result.rank < 1 || result.rank > 6 || result.contract !== profile.activeContract) return null;
+  if (result.qualifying || !result.finished || !Number.isInteger(result.rank) || result.rank < 1 || result.rank > 6 || result.contract !== profile.activeContract) return null;
   const sponsor = SPONSORS.find(s => s.id === result.contract);
   if (!sponsor || profile.completedContracts.includes(sponsor.id)) return null;
   const success = sponsor.type === 'finish' || sponsor.type === 'podium' && result.rank <= 3 || sponsor.type === 'win' && result.rank === 1

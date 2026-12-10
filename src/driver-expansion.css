@@ -71,37 +71,23 @@
 }
 @media (max-height: 500px) { #body-preview { height: 160px; } .replay-controls { padding: 10px 14px; } .replay-heading { margin-bottom: 0; } #replay-seek { margin-block: 3px 6px; } }
 
-/* Livery and crew additions reuse the garage's graphite/lime controls. */
+/* Livery and driver-career additions reuse the garage's graphite/lime controls. */
 .livery-shop { min-width: 0; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 5px; }
 .livery-shop legend { color: var(--accent); font: 700 11px var(--body); letter-spacing: .1em; padding: 0 5px; }
 .livery-shop p { margin-bottom: 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .livery-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-.livery-grid label, .team-name-form label { display: flex; flex-direction: column; min-width: 0; gap: 7px; color: var(--muted); font: 700 9px var(--body); letter-spacing: .06em; }
-.livery-grid select, .team-name-form input, .team-board-heading select { min-width: 0; max-width: 100%; min-height: 40px; padding: 7px; border: 1px solid var(--line); border-radius: 4px; background: #12211c; color: var(--white); font: 600 12px var(--body); }
+.livery-grid label { display: flex; flex-direction: column; min-width: 0; gap: 7px; color: var(--muted); font: 700 9px var(--body); letter-spacing: .06em; }
+.livery-grid select { min-width: 0; max-width: 100%; min-height: 40px; padding: 7px; border: 1px solid var(--line); border-radius: 4px; background: #12211c; color: var(--white); font: 600 12px var(--body); }
 .livery-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
 .livery-tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; }
 .livery-tools input { width: 46px; height: 38px; padding: 3px; border: 1px solid var(--line); background: transparent; }
-.livery-tools button, .team-name-form button, .crew-secondary { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #cfdfb50a; color: var(--white); font: 700 10px var(--body); }
+.livery-tools button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #cfdfb50a; color: var(--white); font: 700 10px var(--body); }
 #livery-status { display: block; margin-top: 10px; color: var(--accent); font-size: 10px; }
-.career-management { grid-template-columns: repeat(4,minmax(0,1fr)); }
-.crew-driver { display: flex; gap: 12px; align-items: center; }
-.crew-driver > div { min-width: 0; }
-.crew-driver h3 { margin-bottom: 5px; }
-.crew-driver div > span { color: var(--muted); font-size: 11px; }
-.crew-avatar { flex: 0 0 40px; height: 46px; border: 1px solid var(--crew-color); border-radius: 15px 15px 6px 6px; background: linear-gradient(155deg, #ffffff17 20%, transparent 21% 48%, var(--crew-color) 49% 58%, #111e1b 59%); }
+.career-management { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.rival-driver { display: flex; gap: 12px; align-items: center; }
+.rival-driver > div { min-width: 0; }
+.rival-driver h3 { margin-bottom: 5px; }
+.rival-driver div > span { color: var(--muted); font-size: 11px; }
+.rival-avatar { flex: 0 0 40px; height: 46px; border: 1px solid var(--rival-color); border-radius: 15px 15px 6px 6px; background: linear-gradient(155deg, #ffffff17 20%, transparent 21% 48%, var(--rival-color) 49% 58%, #111e1b 59%); }
 .driver-card h4 { margin: 14px 0 8px; color: var(--white); font: 700 13px var(--body); }
-.team-name-form { display: flex; align-items: end; gap: 10px; margin-bottom: 18px; }
-.team-name-form label { flex: 1; }
-.team-name-form input { width: 100%; }
-.team-championship { padding: 16px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 5px; background: #bed6aa05; }
-.team-board-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.team-board-heading h3 { color: var(--accent); font: italic 800 22px var(--display); }
-.team-board-heading label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
-.team-championship p { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
-.team-standings { list-style: none; padding: 0; margin: 14px 0; }
-.team-standings li { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--line); color: var(--white); font-size: 13px; }
-.team-standings .player { background: #dcfb6510; color: var(--accent); }
-.team-standings li > span { flex: 1; overflow-wrap: anywhere; }
-.team-standings strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.crew-secondary { margin-top: 14px; }
-@media (max-width: 600px) { .career-management { grid-template-columns: repeat(2,minmax(0,1fr)); } .hub-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } .team-championship { padding: 12px; } .team-board-heading h3 { font-size: 18px; } }
+@media (max-width: 600px) { .career-management { grid-template-columns: repeat(2,minmax(0,1fr)); } .hub-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } }

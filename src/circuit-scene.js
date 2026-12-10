@@ -72,7 +72,7 @@ function makeTrack(track, lowDetail) {
   const across = lowDetail ? 12 : 18;
   const columns = [...edges.map((value) => -value), ...Array.from({ length: across + 1 }, (_, i) => mix(-ROAD_EDGE, ROAD_EDGE, i / across)), ...edges.reverse()];
   const rows = lowDetail ? Math.ceil(length / 1.55) : track.samples.length;
-  const distances = new Set(Array.from({ length: rows + 1 }, (_, i) => i / rows * length));
+  const distances = new Set(Array.from({ length: rows + 1 }, (_, i) => (track.open?track.start:0) + i / rows * length));
   for (const { since, until } of course.sectors) distances.add(since * length).add(until * length);
   const ordered = [...distances].sort((a, b) => a - b);
   const sectionSize = lowDetail ? 65 : 96;
@@ -193,6 +193,22 @@ class Markings {
 }
 
 function roadPaint(scene, track) {
+  if(track.open){
+    const white=new Markings(track,paved),yellow=new Markings(track,gridLime),dark=new Markings(track,charcoal);
+    for(const lane of [-6.04,0,6.04])white.add(track.start,track.end,lane-.06,lane+.06);
+    white.add(-.08,.08,-6,6);
+    for(const lane of [-2.95,2.95]){
+      for(const s of [-30,-10])yellow.add(s,s+.15,lane-1.5,lane+1.5);
+      for(const edge of [-1.5,1.5]){
+        yellow.add(-30,-10,lane+edge-.05,lane+edge+.05);
+        yellow.add(-5.5,-.5,lane+edge-.05,lane+edge+.05);
+      }
+      yellow.add(-5.5,-5.35,lane-1.5,lane+1.5);
+      yellow.add(-.65,-.5,lane-1.5,lane+1.5);
+      for(const offset of [-.9,.9])dark.add(-29,-11,lane+offset-.16,lane+offset+.16);
+    }
+    scene.add(white.mesh(),yellow.mesh(),dark.mesh());return;
+  }
   const steps = Math.ceil(track.length / 1.25);
   const batch = 91;
   for (let start = 0; start < steps; start += batch) {
@@ -275,9 +291,9 @@ function barriers(scene, track, lowDetail) {
   const segments = Math.round(track.length / (lowDetail ? 4.45 : 3.55));
   for (const side of [-1, 1]) {
     for (let i = 0; i < segments; i++) {
-      const s = i / segments * track.length;
+      const s = (track.open?track.start:0) + i / segments * track.length;
       const a = track.sample(s, WALL_EDGE * side);
-      const b = track.sample((i + 1) / segments * track.length, WALL_EDGE * side);
+      const b = track.sample((track.open?track.start:0) + (i + 1) / segments * track.length, WALL_EDGE * side);
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const horizontal = Math.hypot(dx, dz);
@@ -450,7 +466,25 @@ function alignedGroup(parent, track, s, lane, height) {
   return group;
 }
 
+function crossoverBridge(parent,track) {
+  const bridge=track.course.bridge;if(!bridge)return;
+  const group=new THREE.Group();
+  const center=(bridge.since+bridge.until)*.5*track.length;
+  const concrete=new THREE.MeshStandardMaterial({color:0x65757b,roughness:.9});
+  // A deck under the upper road leaves the lower crossing clear.
+  for(let offset=-58;offset<58;offset+=4){
+    const deck=alignedGroup(group,track,center+offset,0);
+    box(deck,concrete,25.3,.65,4.3,0,-.44,0);
+  }
+  for(const offset of [-49,49])for(const side of [-1,1]){
+    const s=center+offset,p=track.sample(s,side*10.5),ground=track.groundHeight(p.x,p.z);
+    box(group,concrete,1.4,Math.max(.5,p.y-ground-.7),1.4,p.x,(p.y+ground-.7)/2,p.z);
+  }
+  bakeStatic(group);parent.add(...group.children);
+}
+
 function trackside(scene, track) {
+  if(track.open)return dragTrackside(scene,track);
   const set = new THREE.Group();
   scene.add(set);
   const frame = new THREE.MeshStandardMaterial({ color: 0x243039, roughness: 0.66, metalness: 0.32 });
@@ -506,7 +540,7 @@ function trackside(scene, track) {
 
   const sponsor = trackSign('APEX', 'T R A I L   S P E C   /   S T O C K   C A R S', 768, 215);
   const dirty = trackSign('LOW GRIP AHEAD', 'L I F T   /   S U R F A C E   C H A N G E', 768, 215);
-  for (const [s, lane, face, warning] of [[48, -15.8, -0.24, false], [track.length * track.course.sectors[0].since - 18, 14.6, -0.24, true],
+  for (const [s, lane, face, warning] of [[48, -15.8, -0.24, false], [track.length * (track.course.sectors[0]?.since??.3) - 18, 14.6, -0.24, track.course.sectors.length>0],
     [track.length * 0.47, -15.7, 0.24, false], [track.length * 0.78, -15.5, 0.35, false]]) {
     const position = track.sample(s, lane);
     const pole = alignedGroup(set, track, s, lane, track.groundHeight(position.x, position.z));
@@ -520,6 +554,41 @@ function trackside(scene, track) {
     red.emissiveIntensity = running ? 0.04 : 2;
     green.emissiveIntensity = running ? 2.8 : 0.04;
   } };
+}
+
+function dragTrackside(scene,track){
+  const set=new THREE.Group();scene.add(set);
+  const frame=new THREE.MeshStandardMaterial({color:0x17242c,roughness:.7});
+  const lamps=[];
+  const gantry=alignedGroup(set,track,1.5,0);
+  for(const side of [-1,1])box(gantry,frame,.4,7,.5,side*7.5,3.5,0);
+  box(gantry,frame,15.4,.6,.6,0,7,0);
+  box(gantry,frame,7,1.4,.5,0,5.8,0);
+  for(let i=0;i<5;i++){
+    const material=new THREE.MeshStandardMaterial({color:0x293b40,emissive:0xff3025,emissiveIntensity:0});
+    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.43,24),material);
+    lamp.position.set((i-2)*1.25,5.8,.27);gantry.add(lamp);lamps.push(material);
+  }
+  const sign=(s,text,sub)=>{
+    const group=alignedGroup(set,track,s,8.7);
+    box(group,frame,.16,3.8,.16,0,1.9,0);
+    group.add(quad([[-1.65,2.7,.1],[1.65,2.7,.1],[1.65,4.2,.1],[-1.65,4.2,.1]],trackSign(text,sub,512,230)));
+  };
+  sign(-23,'BURNOUT','HEAT TIRES / W + SPACE');sign(-4,'STAGE','BRAKE / HOLD POSITION');
+  sign(201,'201 M','FINISH');sign(402,'402 M','FINISH');sign(460,'SHUTDOWN','BRAKE / SLOW DOWN');
+  const finishes=new Map();
+  for(const distance of [201,402]){
+    const marks=new Markings(track,paved),dark=new Markings(track,charcoal);
+    for(let row=0;row<3;row++)for(let col=0;col<16;col++){
+      ((row+col)%2?dark:marks).add(distance+row*.4,distance+(row+1)*.4,-6+col*.75,-6+(col+1)*.75,.04);
+    }
+    const group=new THREE.Group();group.add(marks.mesh(),dark.mesh());set.add(group);finishes.set(distance,group);
+  }
+  return {setLights(){},setDragState(phase,distance){
+    const green=phase==='racing'||phase==='results',armed=phase==='armed';
+    for(const m of lamps){m.color.setHex(green?0x86ff4a:armed?0xff392d:0x293b40);m.emissive.setHex(green?0x62ff20:0xff3025);m.emissiveIntensity=green||armed?2:0;}
+    for(const [d,group] of finishes)group.visible=d===distance;
+  }};
 }
 
 export function createCircuitScene(track, environment, lowDetail, night = false) {
@@ -542,6 +611,7 @@ export function createCircuitScene(track, environment, lowDetail, night = false)
   const shoulders = new THREE.Group();
   const greenery = new THREE.Group();
   scene.add(sky, terrain, road, shoulders, greenery);
+  crossoverBridge(shoulders,track);
   if (track.course.weather === 'coast') coastWater(scene, lowDetail);
   roadPaint(shoulders, track);
   barriers(shoulders, track, lowDetail);
@@ -549,8 +619,8 @@ export function createCircuitScene(track, environment, lowDetail, night = false)
   plants(greenery, track, lowDetail);
   const precipitation = createPrecipitation(weather.precipitation === 'snow' ? 'snow' : 'rain', lowDetail, track.course.seed);
   if (precipitation) scene.add(precipitation.root);
-  const { setLights } = trackside(scene, track);
-  addStadium(scene, track, lowDetail, night);
+  const { setLights, setDragState } = trackside(scene, track);
+  if(!track.open)addStadium(scene, track, lowDetail, night);
   const chunks = [[terrain, scene.fog.far + 105], [road, scene.fog.far], [shoulders, scene.fog.far], [greenery, lowDetail ? 215 : 342]]
     .flatMap(([group, range]) => group.children.map((mesh) => {
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
@@ -559,7 +629,7 @@ export function createCircuitScene(track, environment, lowDetail, night = false)
     }));
   let focusX = Infinity;
   let focusZ = Infinity;
-  return { track, scene, sun, sky, setLights, precipitation, focus(x, z) {
+  return { track, scene, sun, sky, setLights, setDragState, precipitation, focus(x, z) {
     if ((focusX - x) ** 2 + (focusZ - z) ** 2 < 16 ** 2) return;
     focusX = x;
     focusZ = z;

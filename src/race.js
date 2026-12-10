@@ -1,10 +1,14 @@
 import { botInput } from './ai.js';
 import { createPowertrain, updatePowertrain } from './engines.js';
 import { clamp, damp, heading, mix, smoothstep, wrap } from './math.js';
-import { KMPH, PEAK_SPEED, TURBO_KMPH, vehicleTune } from './profile.js';
+import { KMPH, PEAK_SPEED, vehicleTune } from './profile.js';
 import { GRID_LANE, GRID_ROWS, GRAVEL_EDGE, RUT_LANES, RUT_SPACING, rutIndex, startingGridSlot, SURFACES, WALL_EDGE } from './track.js';
 import { puristEligibility, puristTune } from './purist.js';
 import { enduranceGrip } from './endurance.js';
+import { bodySurfaceGrip, stepBodyAbility } from './body-career.js';
+import { stepSoloMode, policeInput, soloStandings } from './solo-modes.js';
+import { prepareCompetitiveCar, stepCompetitiveCar } from './competitive-rules.js';
+import { dragBotInput, prepareDragInput, stepDragStaging } from './drag-race.js';
 
 export { botInput } from './ai.js';
 
@@ -47,13 +51,13 @@ function rivalTune(track, opponents, driver, index, modifiers, playerTune) {
     engine: stage, acceleration: stage, aero: modifiers.purist ? Math.max(1, stage) : stage,
     turbo: modifiers.purist ? 0 : stage, nitro: modifiers.purist ? 0 : stage,
     supercharger: modifiers.purist ? 0 : stage === 7 ? 7 : stage === 2 && driver.aggression > 0.8 ? 1 : 0,
-    tyre: track.weather.precipitation === 'rain' ? 'wet' : modifiers.endurance ? driver.aggression > .75 ? 'soft' : driver.aggression < .4 ? 'hard' : 'medium' : 'medium' }, type);
+    body: driver.body ?? 'stock', tyre: track.weather.precipitation === 'rain' ? 'wet' : modifiers.endurance ? driver.aggression > .75 ? 'soft' : driver.aggression < .4 ? 'hard' : 'medium' : 'medium' }, type);
   const fitted = tyre ? { ...spec, tyre } : spec;
   return modifiers.purist ? puristTune(fitted) : fitted;
 }
 
-export function makeRace(track, { livery, tune = STOCK_TUNE, opponents = QUICK_OPPONENTS, modifiers = {}, gridOrder = null, laps = LAPS, drivers = DRIVERS, playerIndex = 0, multiplayer = false } = {}) {
-  if (multiplayer && modifiers.endurance) modifiers = { ...modifiers, endurance: false };
+export function makeRace(track, { livery, tune = STOCK_TUNE, opponents = QUICK_OPPONENTS, modifiers = {}, gridOrder = null, laps = LAPS, drivers = DRIVERS, opponentTunes = null, playerIndex = 0, multiplayer = false } = {}) {
+  if (multiplayer) modifiers = {};
   if (modifiers.endurance) modifiers = { ...modifiers, wearPerLap: Number.isFinite(modifiers.wearPerLap) ? clamp(modifiers.wearPerLap, .06, .3) : .12 };
   if (modifiers.purist) {
     if (!puristEligibility({ engineType: tune.powertrain.id, equipped: tune.upgrades ?? {} }).eligible) {
@@ -64,8 +68,8 @@ export function makeRace(track, { livery, tune = STOCK_TUNE, opponents = QUICK_O
   const order = gridOrder ?? (modifiers.reverseGrid ? drivers.map((_, i) => drivers.length - i - 1) : null);
   const grid = order ? new Map(order.map((driverIndex, position) => [driverIndex, position])) : null;
   const cars = drivers.map((entry, index) => {
-    const driver = index === playerIndex ? { ...entry, ...(index === 0 ? livery : {}) } : entry;
-    const spec = multiplayer ? tune : index === playerIndex ? tune : rivalTune(track, opponents, driver, index, modifiers, tune);
+    const driver = index === playerIndex ? { ...entry, ...(!multiplayer ? livery : {}) } : entry;
+    const spec = multiplayer || index === playerIndex ? tune : opponentTunes?.[index - 1] ?? rivalTune(track, opponents, driver, index, modifiers, tune);
     const position = grid?.get(index);
     const box = multiplayer ? startingGridSlot(driver.slot) : null;
     const progress = box?.progress ?? (position === undefined ? GRID_ROWS[driver.row] : -(7 + position * 7));
@@ -73,7 +77,7 @@ export function makeRace(track, { livery, tune = STOCK_TUNE, opponents = QUICK_O
     const point = track.sample(progress, lane);
     const ambient = ambientTemperature(track);
     return {
-      index, driver, tune: spec, modifiers, power: createPowertrain(spec.powertrain),
+      index, driver: opponentTunes && index !== 0 ? { ...driver, body: spec.body } : driver, tune: spec, modifiers, power: createPowertrain(spec.powertrain),
       pace: multiplayer || index === playerIndex ? driver.pace : spec.topSpeed * mix(0.94, 1, opponents.skill)
         // Career event pace starts at the Rookie value and rises with each level.
         // The previous 0.80 floor made the first two levels equally fast.
@@ -88,8 +92,9 @@ export function makeRace(track, { livery, tune = STOCK_TUNE, opponents = QUICK_O
       wheels: new Float32Array(4), ride: new Float32Array(4), suspensionVelocity: new Float32Array(4),
       tyreLoad: new Float32Array(4), tyreSpeed: new Float32Array(4), tyreSlip: new Float32Array(4), tyreSurface: new Array(4),
       tyreTemp: new Float32Array(4).fill(ambient + 47), tyreWear: new Float32Array(4), ambientTemp: ambient,
-      damage: 0, // Reserved for compatibility with existing multiplayer snapshot packets.
+      damage: 0,
       wearPerMeter: modifiers.endurance ? modifiers.wearPerLap / track.length : 0,
+      lapValid: true, lastLapValid: true, ghostLapValid: true, lastGhostLapValid: true, cleanLaps: 0, slipstreamSeconds: 0, nitroUsed: false, recoveryCount: 0, collisionSerial: 0,
       offTrackTime: 0, contactCount: 0, overtakes: 0, previousRank: index + 1,
       draft: 0, drafting: false, battling: false, rutDepth: 0,
       turboOn: false, boosting: false, wheelspin: 0, brakePedal: 0, rearLocked: false, launchTime: 0,
@@ -165,7 +170,7 @@ function sampleWheels(track, car, dt = 0) {
     const dynamicLoss = dynamicWetness * (name === 'wet' ? 0.09 : 0.27);
     const modifierGrip = car.modifiers?.reducedGrip ? 0.79 : 1;
     const grooveGrip = name === 'dirt' || name === 'mud' ? 1 + rutDepth * 0.11 : 1;
-    const contactGrip = surface.grip * modifierGrip * grooveGrip * load * Math.max(0.28, 1 - wetLoss - hydroplane - dynamicLoss)
+    const contactGrip = surface.grip * bodySurfaceGrip(car.tune, name, car.ability?.active > 0) * modifierGrip * grooveGrip * load * Math.max(0.28, 1 - wetLoss - hydroplane - dynamicLoss)
       * compoundGrip * temperatureGrip * wearGrip;
     if (i < 2) front += contactGrip;
     else rear += contactGrip;
@@ -185,6 +190,7 @@ function sampleWheels(track, car, dt = 0) {
   car.drag = drag / 4;
   car.limit = limit / 4;
   car.mudContact = mud / 4;
+  if(car.grounded===false){car.grip=car.frontGrip=car.rearGrip=0;car.tyreLoad.fill(0);}
 }
 
 function spinTyres(car, dt) {
@@ -193,7 +199,7 @@ function spinTyres(car, dt) {
     const rolling = car.speed - car.turnRate * x * car.tune.width;
     const locked = car.rearLocked && i > 1;
     const driveAxle = i > 1 || car.tune.powertrain.awd;
-    const wheelspin = driveAxle && !locked ? car.wheelspin * (9.8 / car.tyreLoad[i]) : 0;
+    const wheelspin = driveAxle && !locked ? car.wheelspin * (9.8 / Math.max(.1,car.tyreLoad[i])) : 0;
     const spin = rolling * (locked ? 0.16 : 1 - car.brakePedal * 0.09) + wheelspin;
     car.tyreSpeed[i] = damp(car.tyreSpeed[i], spin, locked ? 22 : 16, dt);
     const side = car.lateral - car.turnRate * z;
@@ -230,12 +236,13 @@ function applyBoost(car, input, speed, dt) {
   // A driver's toggle stays on across a lap refill. AI retain timed bursts.
   if (car.nitroToggle && used > 0) car.nitroBurst = car.nitroFuel;
   car.boosting = used > 0;
-  car.turboOn = Boolean(car.tune.turbo > 0 && !disengaged && !input.brake && !input.reverse
-    && input.throttle > 0 && speed * KMPH >= (car.turboOn ? TURBO_KMPH - 0.35 : TURBO_KMPH));
+  if (car.boosting) car.nitroUsed = true;
+  car.turboOn = Boolean(car.tune.induction?.turbo && car.tune.turbo > 0 && !disengaged && !input.brake && !input.reverse
+    && input.throttle > 0 && car.power.rpm >= engine.redline * .40);
   const stage = car.tune.upgrades?.turbo ?? 0;
   const rev = car.power.rpm / engine.redline;
-  const target = car.turboOn ? input.throttle * (.48 + smoothstep(.16, .72, rev) * .52)
-    * (car.power.shiftTime > 0 ? .52 : 1) : 0;
+  const target = car.turboOn ? input.throttle * smoothstep(.40, .60, rev)
+    * (car.power.shiftTime > 0 && !(car.tune.body === 'coupe' && car.ability?.active > 0) ? .52 : 1) : 0;
   car.power.pressure = damp(car.power.pressure, target, car.turboOn ? engine.spool * (.26 + stage * .035) : 12, dt);
   return car.tune.nitroPower * used / dt;
 }
@@ -243,6 +250,8 @@ function applyBoost(car, input, speed, dt) {
 function drive(car, input, dt) {
   const { tune, power } = car;
   const engine = tune.powertrain;
+  if(car.grounded===false){updatePowertrain(car,input,car.speed,dt);car.x+=car.vx*dt;car.z+=car.vz*dt;car.boosting=false;return;}
+  stepBodyAbility(car, input, dt);
   car.impact = Math.max(0, car.impact - dt * 2.5);
   car.recovery = Math.max(0, car.recovery - dt);
   car.steer = damp(car.steer, input.steer, input.steer === 0 ? 18 : 9.5, dt);
@@ -255,7 +264,6 @@ function drive(car, input, dt) {
   const slipAngle = Math.atan2(Math.abs(initialLateral), Math.max(1, speedAbs));
   const driftSpeed = smoothstep(7, 14, initialSpeed);
   // Grip follows the actual slide, so a brake tap can transition into a power drift.
-  // No hidden timer is needed: host simulation and prediction use the same motion.
   const slide = smoothstep(0.07, 0.24, slipAngle) * driftSpeed;
   const countersteer = smoothstep(0.05, 0.45, car.steer * Math.sign(initialLateral));
   const handbrake = input.brake > 0 && (input.drift ?? input.handbrake)
@@ -302,7 +310,8 @@ function drive(car, input, dt) {
   const torque = tune.torque + gearing + tune.superTorque + spool + surge + launch * 7.1;
   const driveForce = torque * (0.76 + grip * 0.24) * Math.max(0, 1 - Math.max(0, longitudinal) / (maxSpeed * 1.58));
   const draftForce = car.draft * (0.7 + speedAbs * 0.065);
-  const demand = delivery * driveForce + boost + draftForce;
+  const signature = car.ability?.active > 0 ? tune.body === 'fastback' ? 1.22 : tune.body === 'ravager' && ['dirt','mud','gravel','snow'].includes(car.surface) ? 1.14 : 1 : 1;
+  const demand = delivery * driveForce * signature + boost + draftForce;
   const rearGrip = (car.rearGrip * tune.grip + aeroGrip) * (0.72 + (1 - frontLoad) * 0.58);
   const launchGrip = 1 - smoothstep(6, 23, speedAbs);
   const driveGrip = engine.awd ? mix(rearGrip, frontGrip, 0.44) : rearGrip;
@@ -312,7 +321,7 @@ function drive(car, input, dt) {
   car.wheelspin = clamp((Math.max(0, (demand - traction) / traction) + slip + tune.superTorque * power.throttle * power.coupling * 0.042) * engine.control, 0, 0.76);
   const resistance = 0.30 + speedAbs * car.drag + speedAbs ** 2 * 0.0019 * tune.drag;
   const reversing = input.reverse > 0 && longitudinal < 0.9 && input.throttle === 0;
-  const brakeForce = input.brake * (handbrake ? 12 : 26) * (0.60 + car.grip * 0.40)
+  const brakeForce = input.brake * (handbrake ? 12 : 26) * (tune.braking ?? 1) * (0.60 + car.grip * 0.40)
     + (input.reverse > 0 && !reversing ? 16.0 : 0) + (input.throttle > 0 && longitudinal < -0.9 ? 12 : 0);
   const coast = (resistance + brakeForce / engine.mass) * dt;
   longitudinal -= car.grade * 9.81 * dt;
@@ -378,6 +387,7 @@ function extent({ right, forward, halfWidth }, x, z) {
 }
 
 function collide(a, b) {
+  if(Math.abs((a.verticalY??a.point.y)-(b.verticalY??b.point.y))>2)return;
   if (a.finished || a.disconnected || b.finished || b.disconnected) return;
   if (a.recovery > 0 || b.recovery > 0) return;
   const dx = b.x - a.x;
@@ -398,6 +408,8 @@ function collide(a, b) {
       nz = z * (distance >= 0 ? 1 : -1);
     }
   }
+  a.lapValid = b.lapValid = false;
+  a.collisionSerial++; b.collisionSerial++;
   const correction = penetration * 0.515;
   a.x -= nx * correction;
   a.z -= nz * correction;
@@ -436,12 +448,17 @@ function updateBattleAndDraft(race, car) {
 }
 
 export function recover(race, car = race.player) {
+  if (race.drag) return;
   const { track } = race;
+  if (car.eliminated || car.finished) return;
+  car.recoveryCount = (car.recoveryCount || 0) + 1; car.lapValid = car.ghostLapValid = false;
+  if (race.solo?.id === 'pursuit') race.solo.bust = Math.min(1, race.solo.bust + .20);
   const spots = [0, -3.6, 3.6].map((lane) => track.sample(car.point.s, lane));
   const point = spots.find((spot) => race.cars.every((other) => other === car || Math.hypot(spot.x - other.x, spot.z - other.z) > 4.9)) ?? spots[0];
   car.x = point.x;
   car.z = point.z;
   car.point = point;
+  if(car.verticalY!==undefined){car.verticalY=point.y;car.verticalVelocity=0;car.grounded=true;}
   car.yaw = heading(point.tx, point.tz);
   car.vx = car.vz = car.speed = car.lateral = car.steer = car.stuck = car.wrongWay = car.acceleration = car.impact = 0;
   car.turnRate = car.nitroBurst = car.wheelspin = car.launchTime = 0;
@@ -473,7 +490,36 @@ export function stepPredictedCar(race, car, input, dt = STEP) {
   sampleWheels(race.track, car, dt); spinTyres(car, dt);
 }
 
+function stepDragRace(race,playerInput,dt) {
+  if (race.complete) return;
+  race.time+=dt;
+  if (race.drag.phase==='armed' && race.time>=race.drag.greenAt) race.drag.phase='racing';
+  for (const car of race.cars) {
+    if (car.finished) continue;
+    const input=prepareDragInput(race,car,car===race.player?playerInput:dragBotInput(race,car),dt);
+    const oldProgress=car.progress;
+    drive(car,input,dt);
+    if (car.burningOut || (input.brake && Math.abs(car.vx)<.3)) {
+      car.x=oldProgress;car.vx=car.vz=car.speed=0;
+      if(car.burningOut)car.wheelspin=.76;
+    }
+    if (race.drag.phase!=='racing') car.vx=clamp(car.vx,-1.5,3);
+    car.point=race.track.sample(car.x,car.dragLane);
+    car.x=car.point.x;car.z=car.point.z;car.vz=0;car.yaw=-Math.PI/2;
+    car.speed=car.vx;car.progress=car.point.s;car.furthest=Math.max(car.furthest,car.progress);
+    stepCompetitiveCar(race,car,oldProgress,dt);
+    sampleWheels(race.track,car,dt);spinTyres(car,dt);
+    if (race.complete) break;
+  }
+  stepDragStaging(race,dt);
+  if (race.cars.every(c=>c.finished)) {
+    race.complete=true;race.drag.phase='results';race.drag.winner=standings(race)[0].index;
+  }
+}
+
 export function stepRace(race, playerInput, dt = STEP) {
+  if (race.drag) {stepDragRace(race,playerInput,dt);return;}
+  if (race.solo?.done) return;
   const { track, cars } = race;
   const clutchHeld = race.player.tune.powertrain.gears && playerInput.clutch;
   if (race.multiplayer) {
@@ -481,7 +527,7 @@ export function stepRace(race, playerInput, dt = STEP) {
       const input = race.inputsByIndex?.[car.index] ?? (car === race.player ? playerInput : null);
       if (input?.launch && input.throttle > 0 && !input.clutch && race.time <= PERFECT_START_WINDOW) car.launchTime = 0.8;
     }
-    race.perfectStart = race.cars.some((car) => car.launchTime > 0);
+    race.perfectStart = cars.some(car => car.launchTime > 0);
   } else if (!race.perfectStart && playerInput.launch && playerInput.throttle > 0 && !clutchHeld && race.time <= PERFECT_START_WINDOW) {
     race.perfectStart = true;
     race.player.launchTime = 0.8;
@@ -491,19 +537,22 @@ export function stepRace(race, playerInput, dt = STEP) {
   const priorImpacts = cars.map((car) => car.impact);
 
   for (const car of cars) {
-    if (car.finished || car.disconnected) continue;
+    if (car.finished) continue;
     updateBattleAndDraft(race, car);
-    const input = race.inputsByIndex?.[car.index] ?? (car === race.player ? playerInput
-      : race.multiplayer ? { throttle: 0, reverse: 0, steer: 0, brake: 0, clutch: false, nitro: false }
-        : botInput(race, car, dt));
+    let input = race.multiplayer
+      ? race.inputsByIndex?.[car.index] ?? (car === race.player ? playerInput : { throttle: 0, reverse: 0, steer: 0, brake: 0, clutch: false, nitro: false })
+      : car === race.player ? playerInput : car.police ? policeInput(race, car, dt)
+        : botInput(race, car, dt);
+    input=prepareCompetitiveCar(race,car,input);
     drive(car, input, dt);
     car.point = constrain(track, car);
+    if(race.competitive?.mode==='championship')car.verticalY=car.point.y;
   }
   for (let a = 0; a < cars.length; a++) {
     for (let b = a + 1; b < cars.length; b++) collide(cars[a], cars[b]);
   }
   for (const car of cars) {
-    if (car.finished || car.disconnected) continue;
+    if (car.finished) continue;
     car.point = constrain(track, car);
     car.conditions = race.conditions;
     const roadSurface = track.surfaceAt(car.point.s, car.point.lane);
@@ -516,7 +565,9 @@ export function stepRace(race, playerInput, dt = STEP) {
     car.speed = -sin * car.vx - cos * car.vz;
     car.lateral = cos * car.vx - sin * car.vz;
     const delta = wrap(car.point.s - previous[car.index] + track.length / 2, track.length) - track.length / 2;
-    if ((race.multiplayer || car.index === 0) && Math.abs(car.point.lane) > GRAVEL_EDGE) car.offTrackTime += dt;
+    if (Math.abs(car.point.lane) > GRAVEL_EDGE) { car.offTrackTime += dt; car.lapValid = car.ghostLapValid = false; }
+    if (car.recovery > 0) car.lapValid = car.ghostLapValid = false;
+    if (car.drafting && car.speed > 30 / 3.6 && car === race.player) car.slipstreamSeconds += dt;
     const oldProgress = car.progress;
     car.progress += delta;
     car.furthest = Math.max(car.progress, car.furthest);
@@ -526,21 +577,27 @@ export function stepRace(race, playerInput, dt = STEP) {
       car.started = true;
       car.lastLapAt = startTime + dt * -oldProgress / delta;
     }
-    if (car.impact > priorImpacts[car.index] + 0.08) car.contactCount++;
+    if (car.impact > priorImpacts[car.index] + 0.08) { car.contactCount++; car.lapValid = false; }
     const completed = Math.min(race.laps, Math.floor(Math.max(0, car.furthest) / track.length));
     if (completed > car.lap) {
       const crossing = startTime + dt * clamp((completed * track.length - oldProgress) / delta, 0, 1);
+      car.lastGhostLapValid = car.started && car.ghostLapValid;
+      car.ghostLapValid = true;
+      car.lastLapValid = car.started && car.lapValid;
+      if (car.lastLapValid) car.cleanLaps++;
+      car.lapValid = true;
       car.lapSplit = crossing - car.lastLapAt;
       car.bestLap = car.bestLap === null ? car.lapSplit : Math.min(car.bestLap, car.lapSplit);
       car.lastLapAt = crossing;
       car.lap = completed;
       car.nitroFuel = Math.min(car.nitroCapacity, car.nitroFuel + car.nitroCapacity * (race.modifiers.endurance ? .08 : .55));
       if (completed === race.laps) {
-        car.penaltySeconds = !race.multiplayer && car.index === 0 && car.offTrackTime > 3 ? Math.ceil((car.offTrackTime - 3) * 2) : 0;
+        car.penaltySeconds = !race.multiplayer && !race.competitive && !race.solo && car.index === 0 && car.offTrackTime > 3 ? Math.ceil((car.offTrackTime - 3) * 2) : 0;
         car.finishTime = crossing + car.penaltySeconds;
         car.finished = true;
       }
     }
+    stepCompetitiveCar(race,car,oldProgress,dt);
     sampleWheels(track, car, dt);
     spinTyres(car, dt);
     if (!race.multiplayer && car !== race.player) {
@@ -548,6 +605,7 @@ export function stepRace(race, playerInput, dt = STEP) {
       if (car.stuck > 3.3 || car.wrongWay > 1.65) recover(race, car);
     }
   }
+  stepSoloMode(race, dt);
   const playerRank = standings(race).indexOf(race.player) + 1;
   if (playerRank < race.player.previousRank) race.player.overtakes++;
   race.player.previousRank = playerRank;
@@ -562,8 +620,29 @@ export function stepRace(race, playerInput, dt = STEP) {
 }
 
 export function standings(race) {
-  return race.cars.filter((car) => !car.disconnected).sort((a, b) => {
+  if (race.solo?.id === 'elimination') return soloStandings(race);
+  return race.cars.filter(car => !car.disconnected).sort((a, b) => {
     if (a.finishTime !== null || b.finishTime !== null) return (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity);
     return b.progress - a.progress || a.index - b.index;
   });
+}
+
+// Equipment benchmark on a level road, using the actual drivetrain and contact model.
+const benchmarkCache=new Map();
+export function measureVehicle(tune) {
+  const key=JSON.stringify([tune.powertrain.id,tune.upgrades,tune.body,tune.bodyBuild,tune.works,tune.tyre]);
+  if(benchmarkCache.has(key))return benchmarkCache.get(key);
+  const point=(s,lane=0)=>({s:wrap(s,100000),lane,x:s,z:lane,y:0,tx:1,tz:0,nx:0,nz:1,curve:0,offset:Math.abs(lane)});
+  const track={length:100000,weather:{},course:{weather:'clear'},sample:point,project:(x,z)=>point(x,z),surfaceAt:()=> 'asphalt'};
+  const r=makeRace(track,{tune,drivers:[DRIVERS[0]]}),c=r.player,dt=.1;
+  const input={throttle:1,brake:0,steer:0,reverse:0};let acceleration=0;
+  for(let i=0;i<300;i++){
+    drive(c,input,dt);c.point=point(c.x,c.z);c.speed=c.vx;sampleWheels(track,c,dt);spinTyres(c,dt);
+    if(i===39)acceleration=c.speed/4;
+  }
+  const topSpeed=c.speed;c.vx=25;c.vz=0;c.speed=25;
+  for(let i=0;i<5;i++){drive(c,{...input,throttle:0,brake:1},dt);c.speed=c.vx;}
+  const braking=(25-c.speed)/.5,tyre=tune.tyre;
+  const result={acceleration,topSpeed,braking,asphalt:tune.grip*tyre.dryGrip*bodySurfaceGrip(tune,'asphalt'),dirt:tune.grip*tyre.dryGrip*.8*bodySurfaceGrip(tune,'dirt')};
+  benchmarkCache.set(key,result);return result;
 }

@@ -3,15 +3,17 @@ import { test } from 'node:test';
 import { ENGINES } from '../src/engines.js';
 import { normalizeProfile, setEngine } from '../src/profile.js';
 
-test('paid engines are priced around 10,000 DC and the starter engine remains free', () => {
+test('paid engines cost 50,000–75,000 DC, ordered W, V, Rotary, Flat; the starter remains free', () => {
   assert.equal(ENGINES.inline.price, 0);
   const paid = Object.entries(ENGINES).filter(([id]) => id !== 'inline');
   assert.equal(paid.length, 4);
   for (const [, engine] of paid) {
     assert.ok(Number.isSafeInteger(engine.price));
-    assert.ok(engine.price >= 8_000 && engine.price <= 12_000);
+    assert.ok(engine.price >= 50_000 && engine.price <= 75_000);
   }
-  assert.equal(paid.reduce((total, [, engine]) => total + engine.price, 0) / paid.length, 9_500);
+  assert.ok(ENGINES.w.price > ENGINES.v.price);
+  assert.ok(ENGINES.v.price > ENGINES.rotary.price);
+  assert.ok(ENGINES.rotary.price > ENGINES.flat.price);
 });
 
 test('each engine enforces its exact price and does not charge again for an owned engine', () => {

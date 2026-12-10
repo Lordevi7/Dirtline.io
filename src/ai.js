@@ -11,7 +11,7 @@ function gapTo(race, car, other) {
 }
 
 function planLane(race, car, skill, speed) {
-  const traffic = race.cars.filter((entry) => entry !== car && entry.recovery === 0);
+  const traffic = race.cars.filter((entry) => entry !== car && !entry.finished && entry.recovery === 0);
   const horizon = 15 + speed * 0.49 + skill * 18;
   const leader = traffic.filter((other) => {
     const gap = gapTo(race, car, other);

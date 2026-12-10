@@ -10,23 +10,24 @@ import { makeRavagerBody, addRavagerBrakes, addRavagerWheel, ravagerSection } fr
 
 const seasonSix = () => normalizeProfile({ records: EVENTS.map(event => event.season === 6 ? { rank: 1, stars: 7, course: event.course, time: 200 } : null) });
 
-test('Ravager replaces the fourth body and requires all ten Season 6 targets before claiming once', () => {
+test('Ravager requires all ten Season 6 targets and its claimed milestone before a 50,000 DC purchase', () => {
   assert.equal(CAR_BODIES.length, 4);
   assert.equal(CAR_BODIES.at(-1).id, 'ravager');
   assert.equal(CAR_BODIES.some(body => body.id === 'vesper'), false);
   const profile = seasonSix(); profile.credits = 9999999; profile.records[59].rank = 2;
   assert.equal(setBody(profile, 'ravager'), false);
   assert.equal(profile.credits, 9999999);
-  assert.equal(bodySpec('ravager').price, null);
+  assert.equal(bodySpec('ravager').price, 50_000);
   assert.equal(claimMilestone(profile, 'season-6', EVENTS), null);
   profile.records[59].rank = 1;
   const reward = claimMilestone(profile, 'season-6', EVENTS);
-  assert.equal(reward.bodyAwarded, 'ravager');
+  assert.equal(reward.bodyUnlocked, 'ravager');
+  assert.equal(profile.ownedBodies.includes('ravager'), false);
   assert.equal(reward.credits, 6000);
   const credits = profile.credits;
   assert.equal(claimMilestone(profile, 'season-6', EVENTS), null);
   assert.equal(setBody(profile, 'ravager'), true);
-  assert.equal(profile.credits, credits);
+  assert.equal(profile.credits, credits - 50_000);
   resetCareerProgress(profile);
   assert.ok(profile.ownedBodies.includes('ravager'));
 });

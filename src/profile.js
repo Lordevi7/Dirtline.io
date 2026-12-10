@@ -1,19 +1,25 @@
 import { clamp } from './math.js';
 import { COURSES } from './courses.js';
-import { DEFAULT_ENGINE, ENGINES, engineChoice, TORQUE_PER_DRIVE_UNIT } from './engines.js';
+import { DEFAULT_ENGINE, ENGINES, engineChoice, TORQUE_PER_DRIVE_UNIT, rpmSpecification } from './engines.js';
 import { resetLegacyProgress, SAVE_KEY } from './progression.js';
 import { normalizeDailyRewards } from './daily-rewards.js';
 import { normalizePuristRecord } from './purist.js';
 import { bodyAero, bodySpec, normalizeBodies } from './bodies.js';
 import { normalizeDriverProgress } from './driver-progress.js';
 import { normalizeLivery } from './livery.js';
-import { normalizeCrew } from './career-crew.js';
+import { normalizeRivalry } from './rivalry.js';
 import { normalizeExperience } from './experience.js';
 import { normalizeQuickRecords } from './quick-records.js';
+import { CAREER_LAPS, objectiveComplete } from './career-objectives.js';
+import { normalizeSoloRecords } from './solo-modes.js';
+import { normalizeBodyCareer, applyBodyTune } from './body-career.js';
+import { normalizeCareerBranches, resetBranchProgress } from './career-branches.js';
+import { normalizeCompetitive } from './competitive-state.js';
+import { PLATFORM, initPlatform, platformModule } from './platform.js';
+import { PROFILE_KEY, cleanPlayerName, normalizeAccount, promptDisplayName } from './player-identity.js';
 
 export const CURRENCY = 'Dirt Credits';
 export const KMPH = 3.6;
-export const TURBO_KMPH = 19.3;
 export const PEAK_SPEED = 90;
 
 export const TYRE_COMPOUNDS = {
@@ -25,15 +31,18 @@ export const TYRE_COMPOUNDS = {
   endurance: { name: 'ENDURANCE', dryGrip: 1.02, wetGrip: 0.97, wearRate: 0.47, optimum: 78, rewardDay: 10 },
 };
 
+export const ENGINE_STAGE_PRICES = [700, 2200, 5200, 10000, 16000, 24000, 34000];
+const stagePrices = ratio => ENGINE_STAGE_PRICES.map(price => Math.round(price * ratio / 50) * 50);
+
 export const PARTS = {
-  handling: { name: 'Handling', detail: 'More control, stronger lateral grip and quicker slide recovery for less drifting.', prices: [280, 670, 1140, 1580, 2040, 2530, 3060] },
-  engine: { name: 'Engine', detail: 'More torque through the rev range and a higher top speed.', prices: [340, 740, 1270, 1710, 2210, 2760, 3340] },
-  acceleration: { name: 'Acceleration', detail: 'Shorter final drive for harder launches and faster corner exits.', prices: [260, 620, 1050, 1470, 1900, 2380, 2880] },
-  aero: { name: 'Aerodynamics', detail: 'Each bodywork stage increases top speed, cuts drag and adds downforce for faster, planted cornering.', prices: [360, 780, 1340, 1840, 2380, 2970, 3600],
+  handling: { name: 'Handling', detail: 'More control, stronger lateral grip and quicker slide recovery for less drifting.', prices: stagePrices(0.45) },
+  engine: { name: 'Engine', detail: 'More torque through the rev range and a higher top speed.', prices: stagePrices(1) },
+  acceleration: { name: 'Acceleration', detail: 'Shorter final drive for harder launches and faster corner exits.', prices: stagePrices(0.75) },
+  aero: { name: 'Aerodynamics', detail: 'Each bodywork stage increases top speed, cuts drag and adds downforce for faster, planted cornering.', prices: stagePrices(0.6),
     levels: ['Stock body', 'Splitter + wing', 'Widebody + diffuser', 'Canards + race wing', 'GT fender package', 'Ground-effect kit', 'Time-attack aero', 'Dirtline works kit'] },
-  turbo: { name: 'Turbo', detail: 'Spools above 19.3 kmph under throttle. Higher stages build boost faster, pull harder and raise speed on straights.', prices: [320, 710, 1190, 1640, 2120, 2650, 3210] },
-  nitro: { name: 'Nitro', detail: 'Tap Tab to switch nitro on; tap again to stop. Upgrades increase power and tank size. Braking cancels it.', prices: [300, 680, 1130, 1570, 2030, 2540, 3070] },
-  supercharger: { name: 'Supercharger', detail: 'Instant torque at any speed. Added wheelspin and heavier steering under power.', prices: [400, 870, 1370, 1840, 2340, 2880, 3450] },
+  turbo: { name: 'Turbo', detail: 'Adds a turbo to naturally aspirated engines; Inline and W models use their factory turbo. Pressure builds from 40% to 60% of redline.', prices: stagePrices(0.9) },
+  nitro: { name: 'Nitro', detail: 'Tap Tab to switch nitro on; tap again to stop. Upgrades increase power and tank size. Braking cancels it.', prices: stagePrices(0.7) },
+  supercharger: { name: 'Supercharger', detail: 'Instant torque at any speed. Added wheelspin and heavier steering under power.', prices: stagePrices(1.05) },
 };
 
 export const PALETTES = [
@@ -119,7 +128,7 @@ export function timeGoal(course, level = null) {
   if (level === null) return course.goalTime;
   const round = level % 10;
   const season = Math.floor(level / 10);
-  return Math.round(course.goalTime * (1.047 - round * 0.0105 - season * 0.022));
+  return Math.round(course.goalTime * CAREER_LAPS / 3 * (1.047 - round * 0.0105 - season * 0.022));
 }
 
 export function scoreStars(rank, seconds, target, perfectStart) {
@@ -147,13 +156,13 @@ export function challengeComplete(challenge, metrics = {}) {
   return false;
 }
 
-// A fresh, release-only save resets old purchases and progress once, then
-// preserves everything earned from this reset onward.
+// Keep the existing release key; normalization never charges or revokes inventory.
 const STORAGE_KEY = SAVE_KEY;
 const validLevels = (value, max) => Number.isInteger(value) ? clamp(value, 0, max) : 0;
 export const formatCredits = (credits) => `${credits.toLocaleString('en-US')} DC`;
 
 export function normalizeProfile(raw) {
+  if (raw && typeof raw === 'object') raw = { ...raw, credits: raw.credits ?? raw.coins, body: raw.body ?? raw.selectedCarId, ownedBodies: raw.ownedBodies ?? raw.unlockedCars };
   const owned = {};
   const equipped = {};
   for (const [key, part] of Object.entries(PARTS)) {
@@ -178,6 +187,12 @@ export function normalizeProfile(raw) {
     : [DEFAULT_ENGINE];
   if (!ownedEngines.includes(DEFAULT_ENGINE)) ownedEngines.unshift(DEFAULT_ENGINE);
   const requestedEngine = engineChoice(raw?.engineType);
+  const activeEngine = ownedEngines.includes(requestedEngine) ? requestedEngine : DEFAULT_ENGINE;
+  const engineUpgrades = Object.fromEntries(ownedEngines.map(id => {
+    const saved = raw?.engineUpgrades?.[id];
+    const purchased = id === activeEngine ? owned.engine : validLevels(saved?.owned, PARTS.engine.prices.length);
+    return [id, { owned: purchased, equipped: id === activeEngine ? equipped.engine : validLevels(saved?.equipped, purchased) }];
+  }));
   const championshipResults = EVENTS.map((_, index) => {
     const order = raw?.championshipResults?.[index];
     return Array.isArray(order) && order.length === 6 && new Set(order).size === 6
@@ -199,24 +214,33 @@ export function normalizeProfile(raw) {
     && !TYRE_COMPOUNDS[raw.tyre].rewardDay && !ownedTyres.includes(raw.tyre)) ownedTyres.push(raw.tyre);
   const tyre = ownsTyre({ unlockedTyres, ownedTyres }, raw?.tyre) ? raw.tyre : 'medium';
   return {
+    ...normalizeAccount(raw),
+    ...normalizeCompetitive(raw),
     ...normalizeBodies(raw),
+    get unlockedCars() { return this.ownedBodies; }, set unlockedCars(value) { this.ownedBodies = value; },
+    get selectedCarId() { return this.body; }, set selectedCarId(value) { this.body = value; },
+    ...normalizeCareerBranches(raw),
+    ...normalizeBodyCareer(raw),
+    soloRecords: normalizeSoloRecords(raw?.soloRecords, COURSES.length),
+    objectiveAwarded: EVENTS.map((_, index) => Boolean(raw?.objectiveAwarded?.[index])),
     ...normalizeDriverProgress(raw),
-    ...normalizeCrew(raw),
+    ...normalizeRivalry(raw),
     ...normalizeExperience(raw),
     quickRecords: normalizeQuickRecords(raw?.quickRecords, COURSES.length),
     livery: normalizeLivery(raw?.livery),
     credits: Number.isSafeInteger(raw?.credits) ? clamp(raw.credits, 0, 9_999_999) : 0,
+    get coins() { return this.credits; }, set coins(value) { this.credits = value; },
     palette, rewardLiveryVersion: 1,
     dailyRewards: normalizeDailyRewards(raw?.dailyRewards),
     unlockedPaints, unlockedTyres, ownedTyres,
     number: typeof raw?.number === 'string' && /^\d{1,2}$/.test(raw.number) ? raw.number.padStart(2, '0') : '27',
-    engineType: ownedEngines.includes(requestedEngine) ? requestedEngine : DEFAULT_ENGINE,
+    engineType: activeEngine, engineUpgrades,
     racesCompleted: Number.isSafeInteger(raw?.racesCompleted) ? clamp(raw.racesCompleted, 0, 1_000_000) : 0,
     ownedEngines,
     puristRecord: normalizePuristRecord(raw?.puristRecord),
     puristSetup: raw?.puristSetup && (ownedEngines.includes(raw.puristSetup.engineType) || raw.puristSetup.engineType === 'electric') ? {
       engineType: engineChoice(raw.puristSetup.engineType),
-      equipped: Object.fromEntries(Object.keys(PARTS).map((key) => [key, validLevels(raw.puristSetup.equipped?.[key], owned[key])])),
+      equipped: Object.fromEntries(Object.keys(PARTS).map((key) => [key, validLevels(raw.puristSetup.equipped?.[key], key === 'engine' ? engineUpgrades[engineChoice(raw.puristSetup.engineType)]?.owned ?? 0 : owned[key])])),
     } : null,
     careerPoints: EVENTS.map((_, index) => validLevels(raw?.careerPoints?.[index], 100)),
     challengeCompleted: EVENTS.map((_, index) => Boolean(raw?.challengeCompleted?.[index])),
@@ -230,7 +254,7 @@ export function normalizeProfile(raw) {
 export function readProfile() {
   try {
     resetLegacyProgress();
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(PROFILE_KEY) ?? localStorage.getItem(STORAGE_KEY);
     const profile = normalizeProfile(JSON.parse(stored));
     // Rewrite migrated saves so removed settings and contracts leave storage too.
     if (stored !== null && stored !== JSON.stringify(profile)) saveProfile(profile);
@@ -248,8 +272,18 @@ export function setEngine(profile, id) {
     profile.credits -= price;
     profile.ownedEngines.push(id);
   }
+  if (profile.engineType === id) return true;
+  rememberEngineUpgrade(profile);
   profile.engineType = id;
+  const upgrade = profile.engineUpgrades[id] ??= { owned: 0, equipped: 0 };
+  profile.owned.engine = upgrade.owned;
+  profile.equipped.engine = upgrade.equipped;
   return true;
+}
+
+export function rememberEngineUpgrade(profile) {
+  profile.engineUpgrades ??= {};
+  profile.engineUpgrades[profile.engineType] = { owned: profile.owned.engine, equipped: profile.equipped.engine };
 }
 
 export function setTyre(profile, id) {
@@ -265,12 +299,50 @@ export function setTyre(profile, id) {
 }
 
 export function saveProfile(profile) {
+  rememberEngineUpgrade(profile);
+  profile.coins = profile.credits; profile.unlockedCars = [...profile.ownedBodies]; profile.selectedCarId = profile.body;
+  const text = JSON.stringify(profile);
+  let cloudSaved = false;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    const data = platformModule('data');
+    if (PLATFORM === 'crazygames' && data?.setItem) { const result = data.setItem(PROFILE_KEY, text); Promise.resolve(result).catch(() => {}); cloudSaved = true; }
+  } catch { /* local mirror remains available */ }
+  try {
+    localStorage.setItem(PROFILE_KEY, text);
+    localStorage.setItem(STORAGE_KEY, text);
     return true;
   } catch {
-    return false;
+    return cloudSaved;
   }
+}
+
+export async function loadProfile() {
+  await initPlatform();
+  try {
+    const data = platformModule('data');
+    if (PLATFORM === 'crazygames' && data?.getItem) {
+      const stored = await data.getItem(PROFILE_KEY);
+      if (stored) {
+        const raw = JSON.parse(stored);
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) { const profile = normalizeProfile(raw); saveProfile(profile); return profile; }
+      }
+    }
+  } catch { /* damaged or unavailable cloud save */ }
+  return readProfile();
+}
+
+export async function resolvePlayerIdentity(profile) {
+  try {
+    const api = platformModule('user');
+    const user = PLATFORM === 'crazygames' && api?.getUser ? await api.getUser() : null;
+    if (user?.username) {
+      profile.displayName = cleanPlayerName(user.username, 'crazygames');
+      profile.avatar = typeof user.profilePictureUrl === 'string' && /^https:\/\//.test(user.profilePictureUrl) ? user.profilePictureUrl : '';
+      profile.identitySource = 'crazygames';
+      if (profile.displayName) { saveProfile(profile); return profile.displayName; }
+    } else if (profile.identitySource === 'crazygames') { profile.displayName = ''; profile.avatar = ''; profile.identitySource = 'guest'; }
+  } catch { /* guest identity */ }
+  return promptDisplayName(profile, saveProfile);
 }
 
 export function setPart(profile, key, level) {
@@ -286,6 +358,7 @@ export function setPart(profile, key, level) {
     profile.owned[key] = level;
   }
   profile.equipped[key] = level;
+  if (key === 'engine') rememberEngineUpgrade(profile);
   return true;
 }
 
@@ -296,13 +369,13 @@ export function careerUnlocked(profile) {
 }
 
 export function resetCareerProgress(profile) {
+  resetBranchProgress(profile);
   profile.racesCompleted = 0;
   profile.records = EVENTS.map(() => null);
   profile.careerPoints = EVENTS.map(() => 0);
   profile.challengeCompleted = EVENTS.map(() => false);
   profile.championshipResults = EVENTS.map(() => null);
   profile.championshipPoints = Array(6).fill(0);
-  profile.team.results = EVENTS.map(() => null);
 }
 
 // Quick-race rivals develop between completed races; Career rivals scale by event level.
@@ -332,7 +405,11 @@ export function careerReward(profile, level, rank, time, perfectStart = false, m
   const challenge = !profile.challengeCompleted[level] && challengeComplete(event.challenge, metrics ?? {});
   const challengeBonus = challenge ? event.challenge.bonus : 0;
   if (challenge) profile.challengeCompleted[level] = true;
-  const credits = 95 + level * 16 + (6 - rank) * 24 + (firstClear ? bonus : 0) + challengeBonus;
+  const objective = !old && !profile.objectiveAwarded[level] && metrics?.completed === true
+    && !metrics?.qualifying && !metrics?.replay && objectiveComplete(metrics?.objective, metrics);
+  const objectiveBonus = objective ? 100 : 0;
+  if (objective) profile.objectiveAwarded[level] = true;
+  const credits = objectiveBonus + 95 + level * 16 + (6 - rank) * 24 + (firstClear ? bonus : 0) + challengeBonus;
   profile.credits = Math.min(9_999_999, profile.credits + credits);
   const stars = scoreStars(rank, time, timeGoal(COURSES[course], level), perfectStart);
   profile.records[level] = { rank: Math.min(old?.rank ?? 6, rank), time: Math.min(old?.time ?? Infinity, time), course, stars: (old?.stars ?? 0) | stars };
@@ -344,21 +421,24 @@ export function careerReward(profile, level, rank, time, perfectStart = false, m
     if (!previousOrder || order.indexOf(0) < previousOrder.indexOf(0)) profile.championshipResults[level] = [...order];
     profile.championshipPoints = championshipPoints(profile.championshipResults);
   }
-  return { credits, passed, firstClear, challenge, challengeBonus, points: profile.careerPoints[level] };
+  return { credits, passed, firstClear, challenge, challengeBonus, objective, objectiveBonus, points: profile.careerPoints[level] };
 }
 
-export function vehicleTune({ handling = 0, engine = 0, acceleration = 0, aero = 0, turbo = 0, nitro = 0, supercharger = 0, tyre = 'medium', body = 'stock' } = {}, type = DEFAULT_ENGINE) {
+export function vehicleTune({ handling = 0, engine = 0, acceleration = 0, aero = 0, turbo = 0, nitro = 0, supercharger = 0, tyre = 'medium', body = 'stock', bodyBuild = null, works = false } = {}, type = DEFAULT_ENGINE) {
   aero = bodyAero(body, aero);
   const id = engineChoice(type);
-  const powertrain = { id, ...ENGINES[id] };
+  const powertrain = { id, ...ENGINES[id], ...rpmSpecification(id,true) };
+  const turboEnabled=powertrain.factoryTurbo===true||turbo>0,superchargerEnabled=supercharger>0;
+  Object.assign(powertrain,rpmSpecification(id,turboEnabled||superchargerEnabled));
   const topSpeed = Math.min(PEAK_SPEED, powertrain.topSpeed + engine * 2.5 + aero * 1.6);
   // Extend the upper gears with speed upgrades so the old redline cannot cap the car.
   powertrain.gears = powertrain.gears.map((cap, index, gears) =>
     cap + (topSpeed - powertrain.topSpeed) * (index / (gears.length - 1)) ** 2);
   const engineTorque = powertrain.torque + engine * 25;
   const superTorque = supercharger * 2.5;
-  return {
+  return applyBodyTune({
     upgrades: { handling, engine, acceleration, aero, turbo, nitro, supercharger },
+    induction:{turbo:turboEnabled,supercharger:superchargerEnabled},
     aero, powertrain, tyre: TYRE_COMPOUNDS[tyre] ?? TYRE_COMPOUNDS.medium,
     width: 1 + aero * 0.036,
     steering: powertrain.steering * (1 + handling * 0.045),
@@ -372,10 +452,10 @@ export function vehicleTune({ handling = 0, engine = 0, acceleration = 0, aero =
     torque: engineTorque / (TORQUE_PER_DRIVE_UNIT * powertrain.mass),
     launch: acceleration * 2.1,
     topSpeed,
-    turbo: (1.8 + turbo * 1.52) * powertrain.turboGain,
+    turbo: turboEnabled ? (1.8 + turbo * 1.52) * powertrain.turboGain : 0,
     superTorque,
     nitroPower: 7.7 + nitro * 1.48,
     nitroCapacity: 2.8 + nitro * 0.97,
     nitroDuration: 1.65 + nitro * 0.17,
-  };
+  }, body, bodyBuild, works);
 }

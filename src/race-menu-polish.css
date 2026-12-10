@@ -130,6 +130,31 @@
 .part-sprite { width: 100%; height: auto; filter: none; }
 .part-heading { flex-wrap: wrap; gap: 4px 8px; }
 
+.tyre-shop { margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 5px; background: #131f26; }
+.tyre-shop-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tyre-shop-heading h3 { margin: 0; color: var(--white); font: italic 800 20px/1 var(--display); }
+.tyre-shop-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+.tyre-shop-heading > span { flex: none; color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.tyre-shop-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tyre-card { display: grid; grid-template-rows: auto auto 1fr auto auto; min-width: 0; padding: 7px; border: 1px solid #9fb9bb35; border-radius: 4px; background: linear-gradient(145deg, #1c2c34, #15222a); transition: border-color 120ms ease, background 120ms ease; }
+.tyre-card:hover, .tyre-card:focus-within { border-color: color-mix(in srgb, var(--tyre-accent), transparent 30%); background: #20323a; }
+.tyre-card[data-fitted='true'] { border-color: color-mix(in srgb, var(--tyre-accent), transparent 15%); box-shadow: inset 2px 0 var(--tyre-accent); }
+.tyre-card[data-locked='true'] { background: #182127; }
+.tyre-card-art { display: grid; place-items: center; min-width: 0; min-height: 69px; overflow: hidden; border: 1px solid #9fb9bb20; border-radius: 3px; background: repeating-linear-gradient(0deg, #101a21 0 3px, #14212a 3px 6px); }
+.tyre-card-art canvas { display: block; width: 112px; max-width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+.tyre-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; }
+.tyre-card-heading h4 { min-width: 0; margin: 0; color: var(--tyre-accent); font: italic 800 20px/.95 var(--display); }
+.tyre-card-heading span { flex: none; color: var(--tyre-accent); font-size: 7px; font-weight: 800; letter-spacing: .08em; }
+.tyre-card > p { min-height: 25px; margin: 4px 0 6px; color: #d0dddc; font-size: 9px; line-height: 1.3; }
+.tyre-card-specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-bottom: 6px; }
+.tyre-card-specs > div { display: grid; gap: 2px; padding: 4px 3px; border-radius: 2px; background: #0e1920a8; text-align: center; }
+.tyre-card-specs span { color: #93a9ad; font-size: 7px; font-weight: 800; letter-spacing: .06em; }
+.tyre-card-specs b { color: #f2f4e8; font-size: 10px; font-variant-numeric: tabular-nums; }
+.tyre-card > button { width: 100%; min-height: 29px; padding: 4px 5px; border: 1px solid color-mix(in srgb, var(--tyre-accent), transparent 40%); border-radius: 3px; background: color-mix(in srgb, var(--tyre-accent), #142029 85%); color: var(--tyre-accent); font: 800 9px var(--body); letter-spacing: .04em; cursor: pointer; }
+.tyre-card > button:hover:not(:disabled), .tyre-card > button:focus-visible { background: color-mix(in srgb, var(--tyre-accent), #142029 70%); outline: 1px solid var(--tyre-accent); outline-offset: 1px; }
+.tyre-card > button:disabled { opacity: .63; cursor: default; }
+.tyre-shop-note { display: block; margin: 8px 1px 0; color: #9cafb2; font-size: 8px; line-height: 1.35; }
+
 @media (max-width: 1000px) {
   .garage-panel[data-pane='quick'] { width: min(46vw, 460px); }
   #race-choices { gap: 14px; }
@@ -148,6 +173,7 @@
   .part-actions button { min-height: 32px; }
   .powertrain-card { grid-template-columns: 112px minmax(0, 1fr); }
   .engine-card-art .engine-sprite { width: 112px; height: 84px; }
+  .tyre-shop { padding: 8px; }.tyre-shop-list { gap: 6px; }.tyre-card { padding: 5px; }.tyre-card-art { min-height: 58px; }.tyre-card-art canvas { width: 96px; }.tyre-card-heading h4 { font-size: 18px; }.tyre-card > p { font-size: 8px; }
   .garage { --menu-floor: calc(var(--nav-height) + max(9px, env(safe-area-inset-bottom)) + 15px); }
   .garage-panel[data-pane='quick'] { width: auto; top: 38%; }
   .garage-stats { top: 82px; left: 17px; width: calc(100% - 34px); padding-left: 10px; max-height: none; }

@@ -15,7 +15,7 @@ function running(count = 2, slot = 1) {
 }
 
 test('binary snapshots preserve car state and exact finishes within quantization tolerances', () => {
-  const race = running(10);
+  const race = running(8);
   for (const car of race.cars) {
     Object.assign(car, { yaw: Math.PI - 0.01, vx: 16.128, vz: -38.453, speed: 41.71, steer: -0.63,
       damage: 0.3, dirt: 0.82, lastInputSequence: 150, lastShiftSequence: 12, nitroBurst: 0.57 });
@@ -23,10 +23,10 @@ test('binary snapshots preserve car state and exact finishes within quantization
   }
   race.cars[0].finished = true; race.cars[0].finishTime = 123.456789123;
   const snapshot = snapshotRace(race, 5, 42), encoded = encodeSnapshot(snapshot);
-  assert.equal(encoded.byteLength, 974);
+  assert.equal(encoded.byteLength, 784);
   const decoded = decodeRacePacket(encoded);
-  assert.equal(decoded.round, 5); assert.equal(decoded.sequence, 42); assert.equal(decoded.cars.length, 10);
-  for (let car = 0; car < 10; car++) for (let field = 0; field < 34; field++) {
+  assert.equal(decoded.round, 5); assert.equal(decoded.sequence, 42); assert.equal(decoded.cars.length, 8);
+  for (let car = 0; car < 8; car++) for (let field = 0; field < 34; field++) {
     const expected = snapshot.cars[car][field], actual = decoded.cars[car][field];
     if (expected === null) assert.equal(actual, null);
     else assert.ok(Math.abs(actual - expected) < 0.009, `car ${car}, field ${field}: ${actual} vs ${expected}`);
@@ -145,7 +145,7 @@ test('120 ms interpolation reduces pauses after isolated 20 Hz packet drops with
 });
 
 test('a multi-second host stall has bounded work and retains a fractional fixed-step accumulator', () => {
-  const host = running(10);
+  const host = running(8);
   const before = host.simTime;
   advanceMultiplayerRace(host, 2, new Map(), 2000);
   assert.equal(host.performance.steps, 12);

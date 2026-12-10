@@ -82,7 +82,6 @@ const { chromium } = require('C:/Users/Student/AppData/Local/npm-cache/_npx/db89
       console.log('PASS ' + id + ': exact v11 audio; preview, drive, mute and stop work');
     }
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    await context.route('https://unpkg.com/**', route => route.abort());
     const offlinePage = await context.newPage();
     offlinePage.on('pageerror', error => report.errors.push(error.stack));
     await offlinePage.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);

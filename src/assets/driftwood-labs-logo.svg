@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 190" role="img" aria-labelledby="title desc">
+  <title id="title">Driftwood Labs</title>
+  <desc id="desc">A branching driftwood D beside the Driftwood Labs wordmark.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 142c23-23 33-51 45-91 30 8 52 34 52 66 0 35-25 60-62 60-15 0-28-5-38-15" stroke="#edf3e8" stroke-width="12"/>
+    <path d="M84 126c-12-17-23-25-39-29m53-27c14-2 25-8 35-19m-43 54c-3 16-12 29-24 40" stroke="#edf3e8" stroke-width="7"/>
+    <path d="M149 31l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#a9d9d2" stroke="#a9d9d2" stroke-width="2"/>
+  </g>
+  <text x="215" y="105" fill="#f4f7ef" font-family="Arial, Helvetica, sans-serif" font-size="69" font-weight="700" letter-spacing="2">DRIFTWOOD</text>
+  <text x="220" y="153" fill="#a9d9d2" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" letter-spacing="13">LABS</text>
+</svg>

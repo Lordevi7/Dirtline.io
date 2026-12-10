@@ -4,7 +4,7 @@ import { createRaceEffects } from '../src/effects.js';
 import { frontWheelAngles, poseCar } from '../src/car.js';
 import { ENGINES, stagePowertrain } from '../src/engines.js';
 import { angleDelta, heading } from '../src/math.js';
-import { careerReward, careerUnlocked, challengeComplete, EVENTS, KMPH, normalizeProfile, PARTS, resetCareerProgress, scoreStars, setEngine, setPart, timeGoal, TURBO_KMPH, vehicleTune } from '../src/profile.js';
+import { careerReward, careerUnlocked, challengeComplete, EVENTS, KMPH, normalizeProfile, PARTS, resetCareerProgress, scoreStars, setEngine, setPart, timeGoal, vehicleTune } from '../src/profile.js';
 import { botInput, makeRace, MAX_JOUNCE, minimumChassisHeight, PERFECT_START_WINDOW, recover, STEP, stepRace, WHEELS } from '../src/race.js';
 import { Circuit, COURSES, rutIndex, WALL_EDGE } from '../src/track.js';
 
@@ -43,17 +43,17 @@ test('owned upgrade stages can be swapped without paying twice', () => {
   const profile = normalizeProfile({ credits: 600 });
   assert.equal(setPart(profile, 'aero', 2), false);
   assert.equal(setPart(profile, 'aero', 1), true);
-  assert.equal(profile.credits, 240);
+  assert.equal(profile.credits, 200);
   assert.equal(setPart(profile, 'aero', 2), false);
   assert.equal(setPart(profile, 'aero', 0), true);
   assert.equal(setPart(profile, 'aero', 1), true);
-  assert.equal(profile.credits, 240);
+  assert.equal(profile.credits, 200);
   assert.deepEqual(normalizeProfile(JSON.parse(JSON.stringify(profile))), profile);
   assert.ok(vehicleTune({ aero: 3 }).width > vehicleTune(profile.equipped).width);
 });
 
 test('every upgrade can be owned through stage 7 and high stages strengthen the tune', () => {
-  const profile = normalizeProfile({ credits: 200_000 });
+  const profile = normalizeProfile({ credits: 2_000_000 });
   for (const key of Object.keys(PARTS)) {
     for (let level = 1; level <= 7; level++) assert.equal(setPart(profile, key, level), true);
     assert.equal(profile.owned[key], 7);
@@ -83,15 +83,16 @@ test('fresh garage owns only the base engine; priced powertrains can be bought o
   const flatBuyer = normalizeProfile({ credits: ENGINES.flat.price + 50 });
   assert.equal(setEngine(flatBuyer, 'flat'), true);
   assert.equal(flatBuyer.credits, 50);
-  profile.credits = 60_000;
-  const startingCredits = profile.credits;
   const unownedCost = Object.entries(ENGINES).filter(([id]) => !profile.ownedEngines.includes(id))
     .reduce((sum, [, engine]) => sum + engine.price, 0);
+  profile.credits = unownedCost + 150;
+  const startingCredits = profile.credits;
   for (const id of Object.keys(ENGINES)) {
     assert.equal(setEngine(profile, id), true);
     const tune = vehicleTune(profile.equipped, profile.engineType);
     assert.equal(tune.powertrain.id, id);
-    assert.ok(tune.turbo > 0);
+    assert.equal(tune.induction.turbo, Boolean(ENGINES[id].factoryTurbo));
+    assert.equal(tune.turbo > 0, Boolean(ENGINES[id].factoryTurbo));
     assert.deepEqual(profile.equipped, normalizeProfile(null).equipped);
   }
   assert.equal(profile.credits, startingCredits - unownedCost);
@@ -193,7 +194,8 @@ test('staging the rotary with its clutch released on green improves its launch',
   const staged = makeRace(tracks[0], { tune });
   const cold = makeRace(tracks[0], { tune });
   for (let i = 0; i < 90; i++) stagePowertrain(staged.player, true, true, STEP);
-  assert.ok(staged.player.power.rpm > 9_800);
+  assert.ok(staged.player.power.rpm > tune.powertrain.staged * .95);
+  assert.ok(staged.player.power.rpm < tune.powertrain.redline);
   assert.equal(staged.player.speed, 0);
   assert.equal(staged.player.power.coupling, 0);
   for (let i = 0; i < 72; i++) {
@@ -353,13 +355,12 @@ test('advanced opponents spot and execute a pass before the rookie lookahead', (
   }
 });
 
-test('turbo engages at 19.3 kmph; a nitro tap burns charge and braking cancels it', () => {
+test('turbo spools from 40 percent of redline; nitro burns charge and braking cancels it', () => {
   const race = makeRace(tracks[0]);
   const { player } = race;
   for (let tick = 0; !player.turboOn && tick < 90; tick++) {
-    const speedBefore = player.speed * KMPH;
     stepRace(race, forward);
-    if (player.turboOn) assert.ok(speedBefore >= TURBO_KMPH);
+    if (player.turboOn) assert.ok(player.power.rpm >= player.tune.powertrain.redline*.40);
   }
   assert.equal(player.turboOn, true);
   const startFuel = player.nitroFuel;

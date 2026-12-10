@@ -24,7 +24,7 @@ test('endurance events are longer, reward separate records and pay first-win tro
 test('garage appearance is free, validates atomic changes and champion banners require an earned trophy',()=>{
   const p=normalizeProfile(null);assert.equal(setGarageStyle(p,{banner:'champion'},EVENTS),false);
   for(const patch of [{brightness:0},{brightness:141},{lighting:'missing'},{trophies:'yes'},JSON.parse('{"__proto__":"bad"}')])assert.equal(setGarageStyle(p,patch,EVENTS),false);
-  assert.ok(setGarageStyle(p,{lighting:'sunset',brightness:125,banner:'team',decor:'lounge'},EVENTS));assert.equal(p.credits,0);assert.equal(p.garageStyle.brightness,125);
+  assert.ok(setGarageStyle(p,{lighting:'sunset',brightness:125,banner:'checker',decor:'lounge'},EVENTS));assert.equal(p.credits,0);assert.equal(p.garageStyle.brightness,125);
   enduranceReward(p,'coast-12',1,1600);assert.ok(setGarageStyle(p,{banner:'champion'},EVENTS));p.garageTrophies=garageAwards(p,EVENTS).map(a=>a.id);resetCareerProgress(p);
   assert.ok(garageAwards(normalizeProfile(p),EVENTS).some(a=>a.id==='coast-12'));assert.equal(p.garageStyle.decor,'lounge');
 });
@@ -39,7 +39,7 @@ test('endurance grip falls sharply on worn tyres and compound choice changes wea
 });
 test('endurance uses reduced boost refills and weather cycles without changing ordinary races',()=>{
   const r=endurance(3),standard=makeRace(new Circuit(COURSES[3]));r.time=374;standard.time=374;stepRace(r,idle);stepRace(standard,idle);assert.ok(r.conditions.wetness>standard.conditions.wetness+.3);
-  const mp=makeRace(new Circuit(COURSES[0]),{modifiers:{endurance:true},multiplayer:true,laps:4});assert.equal(mp.modifiers.endurance,false);assert.equal(mp.player.wearPerMeter,0);
+  assert.ok(r.player.wearPerMeter > 0);assert.equal(standard.player.wearPerMeter,0);
 });
 test('photo download names are safe portable PNG names',()=>{assert.equal(photoFilename(new Date('2026-12-06T14:00:00.000Z')),'dirtline-photo-2026-12-06T14-00-00.png');});
 

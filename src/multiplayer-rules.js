@@ -1,11 +1,11 @@
 import { PALETTES, vehicleTune } from './profile.js';
 import { startingGridSlot } from './track.js';
 
-export const MAX_PLAYERS = 10;
-export const MULTIPLAYER_LAPS = 4;
+export const MAX_PLAYERS = 8;
+export const MULTIPLAYER_LAPS = 3;
 export const NETWORK_INTERVAL = 50;
 export const REMOTE_INTERPOLATION_DELAY = 0.12;
-export const NETWORK_VERSION = 4;
+export const NETWORK_VERSION = 5;
 export const HEARTBEAT_INTERVAL = 1000;
 export const CONNECTION_TIMEOUT = 4000;
 export const LOADING_TIMEOUT = 20000;
@@ -25,8 +25,8 @@ export function multiplayerTune() {
 export function multiplayerDrivers(roster) {
   return roster.filter((player) => player.connected).sort((a, b) => a.slot - b.slot).map((player) => ({
     ...PALETTES[(player.slot - 1) % PALETTES.length], ...startingGridSlot(player.slot), slot: player.slot,
-    name: `Player ${player.slot}`, number: String(player.slot).padStart(2, '0'), row: Math.floor((player.slot - 1) / 2),
-    pace: 50, aggression: 0.5, style: 'Stage 5 · V Series',
+    name: player.name || `Player ${player.slot}`, body: player.loadout?.body ?? 'stock', bot: Boolean(player.bot), number: String(player.slot).padStart(2, '0'), row: Math.floor((player.slot - 1) / 2),
+    pace: 50, aggression: 0.5, style: 'Fitted multiplayer build',
   }));
 }
 
